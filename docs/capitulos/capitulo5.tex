@@ -1,6 +1,9 @@
-\chapter{Anexos}
+\chapter*{Anexos}
+\addcontentsline{toc}{chapter}{Anexos}
+\markboth{Anexos}{Anexos}
+\renewcommand{\thesection}{\arabic{section}}
 
-El presente capítulo recopila la documentación complementaria del sistema de información farmacéutica \textit{Vitalis PharmaSys}. Se estructura en tres secciones fundamentales: la especificación formal de la Guía de Estilo y Sistema de Diseño (\textit{Clinical Precision UI}), el catálogo de mockups y prototipos visuales de la interfaz de usuario, y la arquitectura de plantillas Blade que articula la capa de presentación dentro del entorno de desarrollo Laravel.
+El presente apartado recopila la documentación técnica complementaria del sistema de información farmacéutica \textit{Vitalis PharmaSys}. Se estructura en tres secciones fundamentales: la especificación formal de la Guía de Estilo y Sistema de Diseño (\textit{Clinical Precision UI}), el catálogo de esquemas y prototipos visuales con códigos QR de verificación en repositorio, y la arquitectura de plantillas Blade que articula la capa de presentación dentro del entorno de desarrollo Laravel.
 
 \section{Guía de Estilo y Sistema de Diseño (Clinical Precision UI)}
 
@@ -80,41 +83,61 @@ La maquetación visual se asienta sobre una retícula armónica fundamentada en 
 
 \section{Mockups y Prototipos de Interfaz de Usuario}
 
-La arquitectura visual de \textit{Vitalis PharmaSys} fue concebida a partir de prototipos funcionales de alta fidelidad que modelan las pantallas clave tanto para la interacción del público en general como para la operación interna del personal químico-farmacéutico.
+La arquitectura visual de \textit{Vitalis PharmaSys} fue concebida a partir de prototipos funcionales de alta fidelidad que modelan las pantallas clave tanto para la interacción del público en general como para la operación interna del personal químico-farmacéutico. Para facilitar la consulta directa e interactiva de cada prototipo en su resolución nativa, se integran códigos QR vinculados al repositorio central en GitHub.
 
 \subsection{Prototipo 1: Portal Público y Catálogo Digital Farmacéutico}
-El portal público constituye el punto de contacto inicial con el usuario final. Dispone de un encabezado con información de guardia y farmacia de turno, un área principal (\textit{Hero}) orientada a la carga de recetas médicas electrónicas y exploración de medicamentos, categorías con conteo dinámico de productos, promociones destacadas y geolocalización de la sucursal central. En la Figura \ref{fig:anexo_portal_publico} se ilustra la composición integral de este prototipo.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{imagenes/screen.png}
-    \caption{Prototipo del portal público institucional y catálogo digital de medicamentos (\textit{Vitalis PharmaSys}).}
-    \label{fig:anexo_portal_publico}
-\end{figure}
-
-Como se aprecia en la Figura \ref{fig:anexo_portal_publico}, la interfaz prioriza el acceso transparente a certificaciones sanitarias, trazabilidad de fármacos bajo cadena de frío ($2^\circ\text{C}$ a $8^\circ\text{C}$) y validación de prescripciones médicas, manteniendo una disposición visual libre de saturación publicitaria.
-
-\subsection{Prototipo 2: Panel de Control Administrativo (Dashboard) y Trazabilidad de Lotes}
-El panel operativo para regentes y dependientes farmacéuticos concentra los indicadores neurálgicos del establecimiento: importe de ventas del turno en curso, total de recetas retenidas y auditadas, alertas de medicamentos bajo punto de reorden y lotes con vencimiento próximo en ventana de 30 días con política FEFO. La Figura \ref{fig:mockup_dashboard_panel} describe la distribución modular de dicho panel.
+El portal público constituye el punto de contacto inicial con el usuario final. Dispone de un encabezado con información de guardia y farmacia de turno, un área principal (\textit{Hero}) orientada a la carga de recetas médicas electrónicas y exploración de medicamentos, categorías con conteo dinámico de productos, promociones destacadas y geolocalización de la sucursal central. En la Figura \ref{fig:anexo_portal_publico} se presenta el esquema descriptivo y su correspondiente acceso directo mediante código QR.
 
 \begin{figure}[H]
     \centering
     \fbox{
         \begin{minipage}{0.92\textwidth}
-        \vspace{1.5cm}
+        \vspace{0.6cm}
         \centering
-        \textbf{\large PANEL DE CONTROL ADMINISTRATIVO (DASHBOARD)}\\[0.3cm]
-        \textit{Módulo Operativo de Monitoreo de Lotes, Existencias en Sala y Ventas del Turno}\\[0.5cm]
+        \textbf{\large PORTAL PÚBLICO Y CATÁLOGO DIGITAL DE MEDICAMENTOS}\\[0.25cm]
+        \textit{Interfaz de Dispensación Informada, Carga de Recetas y Catálogo de Fármacos}\\[0.45cm]
+        \resizebox{0.95\linewidth}{!}{%
+        \begin{tabular}{|c|c|c|c|}
+            \hline
+            \textbf{Turno Activo} & \textbf{Validación ISP / COFEPRIS} & \textbf{Cadena de Frío} & \textbf{Despacho Exprés} \\
+            24 Horas Habilitado & 100\% Recetas Digitales & Monitoreo $2^\circ\text{C}$ a $8^\circ\text{C}$ & Envíos $<$ 45 min \\ \hline
+        \end{tabular}%
+        }\\[0.5cm]
+        \fbox{\parbox{0.88\linewidth}{\centering \small \textbf{Estructura Modular}: Banner Hero de Bienvenida, Exploración Categorizada por Principio Activo, Vitrina de Promociones y Localización de Sucursal Central.}}\\[0.6cm]
+        \qrcode[height=2.8cm]{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.25cm]
+        \footnotesize{Escanear código QR para consultar el prototipo visual completo (\texttt{mockup.png}) en GitHub:}\\[0.1cm]
+        \url{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.4cm]
+        \end{minipage}
+    }
+    \caption{Esquema y código QR de acceso al prototipo del portal público institucional.}
+    \label{fig:anexo_portal_publico}
+\end{figure}
+
+\subsection{Prototipo 2: Panel de Control Administrativo (Dashboard) y Trazabilidad de Lotes}
+El panel operativo para regentes y dependientes farmacéuticos concentra los indicadores neurálgicos del establecimiento: importe de ventas del turno en curso, total de recetas retenidas y auditadas, alertas de medicamentos bajo punto de reorden y lotes con vencimiento próximo en ventana de 30 días con política FEFO. La Figura \ref{fig:mockup_dashboard_panel} describe la distribución modular ajustada para evitar desbordes y provee el código QR de acceso a la pantalla interactiva.
+
+\begin{figure}[H]
+    \centering
+    \fbox{
+        \begin{minipage}{0.92\textwidth}
+        \vspace{0.6cm}
+        \centering
+        \textbf{\large PANEL DE CONTROL ADMINISTRATIVO (DASHBOARD)}\\[0.25cm]
+        \textit{Módulo Operativo de Monitoreo de Lotes, Existencias en Sala y Ventas del Turno}\\[0.45cm]
+        \resizebox{0.95\linewidth}{!}{%
         \begin{tabular}{|c|c|c|c|}
             \hline
             \textbf{Ventas del Día} & \textbf{Recetas Médicas} & \textbf{Stock Crítico} & \textbf{Vencimientos (30 días)} \\
             \$ 1,420,500 & 84 validadas & 12 productos & 5 lotes (prioridad FEFO) \\ \hline
-        \end{tabular}\\[0.8cm]
-        \fbox{\parbox{0.85\textwidth}{\centering \textbf{Tabla Dinámica de Trazabilidad}: Medicamento, Lote Sanitario, Fecha Caducidad, Stock en Sala, Precio Unitario, Estado Semafórico y Acción de Dispensación Inmediata.}}\\[1.5cm]
+        \end{tabular}%
+        }\\[0.5cm]
+        \fbox{\parbox{0.88\linewidth}{\centering \small \textbf{Tabla Dinámica de Trazabilidad}: Medicamento, Lote Sanitario, Fecha Caducidad, Stock en Sala, Precio Unitario, Estado Semafórico y Acción de Dispensación Inmediata.}}\\[0.6cm]
+        \qrcode[height=2.8cm]{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.25cm]
+        \footnotesize{Escanear código QR para consultar el prototipo interactivo del Dashboard en GitHub:}\\[0.1cm]
+        \url{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.4cm]
         \end{minipage}
     }
-    %\includegraphics[width=0.92\textwidth]{imagenes/mockup_dashboard.png}
-    \caption{Esquema prototípico del panel de control farmacéutico y trazabilidad de lotes.}
+    \caption{Esquema prototípico del panel de control farmacéutico y código QR de verificación.}
     \label{fig:mockup_dashboard_panel}
 \end{figure}
 
@@ -124,22 +147,25 @@ Para optimizar el espacio de trabajo en pantalla y erradicar barras laterales in
 \begin{figure}[H]
     \centering
     \fbox{
-        \begin{minipage}{0.75\textwidth}
-        \vspace{1.0cm}
+        \begin{minipage}{0.88\textwidth}
+        \vspace{0.6cm}
         \centering
-        \textbf{\large LANZADOR GLOBAL DE MÓDULOS (APP LAUNCHER 3x3)}\\[0.3cm]
-        \textit{Modal Flotante de Acceso Inmediato a Funcionalidades del Sistema}\\[0.6cm]
+        \textbf{\large LANZADOR GLOBAL DE MÓDULOS (APP LAUNCHER 3x3)}\\[0.25cm]
+        \textit{Modal Flotante de Acceso Inmediato a Funcionalidades del Sistema}\\[0.45cm]
+        \resizebox{0.95\linewidth}{!}{%
         \begin{tabular}{|c|c|c|}
             \hline
             [Dashboard] & [Inventario \& Lotes] & [Punto de Venta POS] \\ \hline
             [Recetas Médicas] & [Arqueo de Caja] & [Compras / Proveedores] \\ \hline
             [Kárdex / Movimientos] & [Reportes Financieros] & [Configuración / Roles] \\ \hline
-        \end{tabular}\\[0.6cm]
-        \footnotesize{Activación mediante botón con matriz geométrica en barra superior (dimensiones $340\text{px} \times 380\text{px}$).}\\[1.0cm]
+        \end{tabular}%
+        }\\[0.4cm]
+        \footnotesize{Activación mediante botón con matriz geométrica en barra superior (dimensiones $340\text{px} \times 380\text{px}$).}\\[0.5cm]
+        \qrcode[height=2.5cm]{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.2cm]
+        \footnotesize{Escanear código QR para consultar la implementación del componente modal en GitHub.}\\[0.4cm]
         \end{minipage}
     }
-    %\includegraphics[width=0.85\textwidth]{imagenes/mockup_launcher.png}
-    \caption{Esquema conceptual del menú lanzador de aplicaciones (\textit{App Launcher}).}
+    \caption{Esquema conceptual del menú lanzador de aplicaciones (\textit{App Launcher}) y código QR.}
     \label{fig:mockup_launcher}
 \end{figure}
 
@@ -150,11 +176,12 @@ La pantalla de inicio de sesión implementa una composición dividida al 50\% en
     \centering
     \fbox{
         \begin{minipage}{0.88\textwidth}
-        \vspace{1.2cm}
+        \vspace{0.6cm}
         \centering
-        \textbf{\large PANTALLA DE ACCESO Y AUTENTICACIÓN (SPLIT-SCREEN 50/50)}\\[0.3cm]
-        \textit{Estructura Visual con Panel de Garantía Sanitaria y Formulario Centrado}\\[0.5cm]
-        \begin{tabular}{|p{0.42\textwidth}|p{0.42\textwidth}|}
+        \textbf{\large PANTALLA DE ACCESO Y AUTENTICACIÓN (SPLIT-SCREEN 50/50)}\\[0.25cm]
+        \textit{Estructura Visual con Panel de Garantía Sanitaria y Formulario Centrado}\\[0.45cm]
+        \resizebox{0.95\linewidth}{!}{%
+        \begin{tabular}{|p{0.48\linewidth}|p{0.48\linewidth}|}
             \hline
             \centering \textbf{Panel Visual Institucional} & \centering \textbf{Formulario de Ingreso} \tabularnewline
             - Fondo Pale Sky (\texttt{\#BFDBF7}) & - Caja de Correo Institucional \tabularnewline
@@ -162,17 +189,19 @@ La pantalla de inicio de sesión implementa una composición dividida al 50\% en
             - Declaración de Trazabilidad & - Casilla Recordar Sesión \tabularnewline
             - Acentos Geométricos Médicos & - Botón Primario: \textit{Iniciar Sesión} \tabularnewline
             \hline
-        \end{tabular}\\[1.2cm]
+        \end{tabular}%
+        }\\[0.5cm]
+        \qrcode[height=2.5cm]{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.2cm]
+        \footnotesize{Escanear código QR para acceder a la vista de autenticación en GitHub.}\\[0.4cm]
         \end{minipage}
     }
-    %\includegraphics[width=0.88\textwidth]{imagenes/mockup_login.png}
-    \caption{Esquema estructural de la vista de autenticación dividida (\textit{Split-Screen}).}
+    \caption{Esquema estructural de la vista de autenticación dividida (\textit{Split-Screen}) y código QR.}
     \label{fig:mockup_login_split}
 \end{figure}
 
 \section{Plantillas Blade y Arquitectura de Vistas}
 
-La capa de presentación del sistema está construida bajo el motor de plantillas Blade de Laravel. Esta tecnología permite combinar sintaxis HTML5 limpia con estructuras de control optimizadas y directivas de herencia modular, compilando a código PHP nativo en caché para garantizar tiempos de respuesta ultrarrápidos.
+La capa de presentación del sistema está construida bajo el motor de plantillas Blade de Laravel. Esta tecnología permite combinar sintaxis HTML5 limpia con estructuras de control optimizadas y directivas de herencia modular, compilando a código PHP nativo en caché para garantizar tiempos de respuesta ultrarrápidos. Con el fin de optimizar la extensión documental de la memoria y facilitar una inspección interactiva y auditable del código fuente, cada plantilla se documenta con su propósito arquitectónico y un código QR de acceso directo a su archivo en el repositorio GitHub.
 
 \subsection{Estructura Jerárquica y Directivas Empleadas}
 La arquitectura de vistas de \textit{Vitalis PharmaSys} sigue un patrón de herencia de doble nivel:
@@ -184,183 +213,45 @@ La arquitectura de vistas de \textit{Vitalis PharmaSys} sigue un patrón de here
 \end{itemize}
 
 \subsection{Plantilla 1: Layout Administrativo Principal (\texttt{layouts/app.blade.php})}
-Este archivo gobierna la estructura visual de todas las pantallas protegidas del sistema. Contiene el encabezado con el buscador global tipo píldora, la identificación de la sucursal y caja activa, el alternador de tema claro/oscuro y el lanzador de aplicaciones de 9 puntos. En el Listado de Código \ref{lst:blade_layout_app} se presenta el fragmento arquitectónico representativo.
+Este archivo gobierna la estructura visual de todas las pantallas protegidas del sistema. Contiene el encabezado superior con el buscador global tipo píldora, la identificación de la sucursal y caja activa, el alternador de tema claro/oscuro con persistencia en \texttt{localStorage}, y el menú lanzador de aplicaciones de 9 puntos. En la Figura \ref{fig:qr_layout_app} se proporciona el código QR para consultar el archivo fuente completo en el repositorio.
 
-\begin{lstlisting}[language=HTML, caption={Estructura base del layout administrativo principal (\texttt{resources/views/layouts/app.blade.php}).}, label={lst:blade_layout_app}]
-<!DOCTYPE html>
-<html lang="es" class="scroll-smooth">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>@yield('title', 'Vitalis PharmaSys — Panel de Gestión Farmacéutica')</title>
-
-  <!-- Tipografias: Neuton & Plus Jakarta Sans -->
-  <link href="https://fonts.googleapis.com/css2?family=Neuton:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-
-  <!-- Script de deteccion de tema (Claro / Oscuro) -->
-  <script>
-    const theme = localStorage.getItem('theme');
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  </script>
-
-  <!-- Estilos Vite con Fallback de Contingencia -->
-  @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-  @else
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="{{ asset('css/custom.css') }}">
-  @endif
-</head>
-<body class="bg-[#f4f7f9] dark:bg-[#08141d] text-[#022b3a] min-h-screen flex flex-col font-sans">
-
-  <!-- Encabezado Superior Sticky con Buscador Global y Caja Activa -->
-  <header class="w-full bg-white dark:bg-[#0b1a24] border-b border-[#e8eff5] h-16 sticky top-0 z-40">
-    <div class="h-full px-6 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <a href="{{ url('/dashboard') }}" class="font-brand font-bold text-xl text-[#022b3a]">
-          PharmaSys
-        </a>
-        <span class="text-xs text-[#526e7d]">Sucursal Central • Caja 01</span>
-      </div>
-      
-      <!-- Inyeccion Dinamica de Acciones de Cabecera -->
-      <div class="flex items-center gap-3">
-        @yield('header-actions')
-      </div>
-    </div>
-  </header>
-
-  <!-- Contenedor de Contenido Principal -->
-  <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-6">
-    @yield('content')
-  </main>
-</body>
-</html>
-\end{lstlisting}
+\begin{figure}[H]
+    \centering
+    \qrcode[height=2.8cm]{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.3cm]
+    \caption{Código QR de acceso al código fuente completo de la plantilla \texttt{resources/views/layouts/app.blade.php} en GitHub.}
+    \label{fig:qr_layout_app}
+\end{figure}
 
 \subsection{Plantilla 2: Panel de Control y Trazabilidad (\texttt{dashboard.blade.php})}
-La plantilla del panel de control demuestra la integración de directivas de herencia modular y el despliegue de datos operacionales en tiempo real. En el Listado de Código \ref{lst:blade_dashboard} se muestra la composición de las tarjetas de métricas analíticas y la cabecera de la tabla de lotes con fechas de expiración.
+La plantilla del panel de control implementa la integración de métricas en tiempo real mediante tarjetas analíticas KPI (ventas diarias, recetas validadas, medicamentos en stock crítico y lotes en ventana de caducidad de 30 días). Asimismo, estructura la tabla reactiva de trazabilidad de lotes con estados semaforizados para la política logística FEFO (\textit{First Expired, First Out}). La Figura \ref{fig:qr_dashboard} provee el enlace mediante código QR a la implementación completa.
 
-\begin{lstlisting}[language=HTML, caption={Fragmento de métricas y trazabilidad en \texttt{resources/views/dashboard.blade.php}.}, label={lst:blade_dashboard}]
-@extends('layouts.app')
-
-@section('title', 'Dashboard — Vitalis PharmaSys')
-
-@section('content')
-<div class="bg-white dark:bg-[#0d1e2b] border border-[#e8eff5] rounded-2xl p-6 shadow-clinical-sm">
-  
-  <!-- Titulo y Accion de Nueva Dispensacion -->
-  <div class="flex items-center justify-between pb-6 mb-6 border-b border-[#e8eff5]">
-    <div>
-      <h1 class="font-brand font-bold text-2xl text-[#022b3a] dark:text-white">
-        Panel de Control Farmacéutico
-      </h1>
-      <p class="text-xs text-[#526e7d]">Dispensación y trazabilidad de lotes en tiempo real.</p>
-    </div>
-    <a href="{{ url('/ventas/create') }}" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#1f7a8c] text-white">
-      Nueva Dispensación
-    </a>
-  </div>
-
-  <!-- Rejilla de Indicadores Operativos (KPI) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-    <div class="p-4 rounded-xl bg-[#f4f7f9] border border-[#e8eff5]">
-      <span class="text-xs font-semibold text-[#526e7d]">Ventas del Día</span>
-      <span class="text-2xl font-bold text-[#022b3a] tabular-nums block">$ 1,420,500</span>
-      <span class="text-[11px] text-[#0f6b4f] font-semibold">128 comprobantes</span>
-    </div>
-    <div class="p-4 rounded-xl bg-[#f4f7f9] border border-[#e8eff5]">
-      <span class="text-xs font-semibold text-[#526e7d]">Lotes Críticos (30 días)</span>
-      <span class="text-2xl font-bold text-[#ba1a1a] tabular-nums block">5</span>
-      <span class="text-[11px] text-[#ba1a1a] font-semibold">Prioridad de rotación FEFO</span>
-    </div>
-  </div>
-
-  <!-- Tabla de Trazabilidad Sanitaria de Lotes -->
-  <div class="overflow-x-auto rounded-xl border border-[#e8eff5]">
-    <table class="w-full text-left text-xs">
-      <thead class="bg-[#f4f7f9] text-[#526e7d] uppercase font-bold">
-        <tr>
-          <th class="py-3 px-4">Medicamento / Presentación</th>
-          <th class="py-3 px-4">Lote Sanitario</th>
-          <th class="py-3 px-4">Caducidad</th>
-          <th class="py-3 px-4">Stock Sala</th>
-          <th class="py-3 px-4">Estado</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-[#e8eff5]">
-        <!-- Registro con Semaforizacion Verde (En Stock) -->
-        <tr>
-          <td class="py-3 px-4 font-bold text-[#022b3a]">Amoxicilina + Ác. Clavulánico</td>
-          <td class="py-3 px-4 font-mono">AMX-2026-09</td>
-          <td class="py-3 px-4 tabular-nums">15/09/2027</td>
-          <td class="py-3 px-4 tabular-nums">45 unidades</td>
-          <td class="py-3 px-4">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e6f7f2] text-[#0f6b4f]">
-              En Stock
-            </span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</div>
-@endsection
-\end{lstlisting}
+\begin{figure}[H]
+    \centering
+    \qrcode[height=2.8cm]{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.3cm]
+    \caption{Código QR de acceso al código fuente de \texttt{resources/views/dashboard.blade.php} en GitHub.}
+    \label{fig:qr_dashboard}
+\end{figure}
 
 \subsection{Plantilla 3: Autenticación con Pantalla Dividida (\texttt{auth/login.blade.php})}
-La vista de autenticación ilustra la implementación de mecanismos de protección criptográfica y organización visual adaptativa mediante Tailwind CSS, tal como se expone en el Listado de Código \ref{lst:blade_login}.
+La vista de inicio de sesión gestiona el acceso seguro al sistema mediante autenticación basada en sesiones de Laravel. Su arquitectura visual implementa un diseño dividido (\textit{Split-Screen}) que conjuga un panel informativo institucional teñido en \textit{Pale Sky} con un formulario protegido contra ataques CSRF mediante la directiva \texttt{@csrf}, campos con validación interactiva y alertas de credenciales incorrectas. En la Figura \ref{fig:qr_login} se incluye el código QR para auditar su código fuente.
 
-\begin{lstlisting}[language=HTML, caption={Implementación de la vista de acceso (\texttt{resources/views/auth/login.blade.php}).}, label={lst:blade_login}]
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <title>Iniciar Sesión — Vitalis PharmaSys</title>
-  @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="bg-[#f4f7f9] min-h-screen flex items-center justify-center p-6 font-sans">
-  
-  <!-- Contenedor Maestro Split-Screen -->
-  <div class="w-full max-w-4xl bg-white border border-[#e8eff5] rounded-2xl shadow-clinical-lg grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-    
-    <!-- Columna Izquierda: Brand Panel en Pale Sky (#BFDBF7) -->
-    <div class="lg:col-span-5 bg-[#bfdbf7] p-8 flex flex-col justify-between border-r border-[#e8eff5]">
-      <div>
-        <h2 class="font-brand font-bold text-2xl text-[#022b3a]">Vitalis PharmaSys</h2>
-        <p class="text-xs text-[#022b3a]/80 mt-2">Plataforma clínica certificada para gestión de dispensación y recetas.</p>
-      </div>
-      <span class="text-[11px] text-[#022b3a]/70">Conexión Segura SSL • Cumplimiento COFEPRIS / ISP</span>
-    </div>
+\begin{figure}[H]
+    \centering
+    \qrcode[height=2.8cm]{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.3cm]
+    \caption{Código QR de acceso al código fuente de \texttt{resources/views/auth/login.blade.php} en GitHub.}
+    \label{fig:qr_login}
+\end{figure}
 
-    <!-- Columna Derecha: Formulario de Credenciales con Token CSRF -->
-    <div class="lg:col-span-7 p-8">
-      <h3 class="font-bold text-xl text-[#022b3a] mb-6">Acceso al Panel Administrativo</h3>
-      <form method="POST" action="{{ route('login') }}" class="space-y-4">
-        @csrf
-        <div>
-          <label class="block text-xs font-semibold text-[#022b3a] mb-1">Correo Electrónico</label>
-          <input type="email" name="email" required autofocus class="w-full rounded-lg border border-[#e8eff5] px-3 py-2 text-sm focus:border-[#1f7a8c]">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-[#022b3a] mb-1">Contraseña</label>
-          <input type="password" name="password" required class="w-full rounded-lg border border-[#e8eff5] px-3 py-2 text-sm focus:border-[#1f7a8c]">
-        </div>
-        <button type="submit" class="w-full bg-[#1f7a8c] hover:bg-[#175f6d] text-white py-2.5 rounded-lg text-sm font-semibold transition-all">
-          Iniciar Sesión
-        </button>
-      </form>
-    </div>
+\subsection{Plantilla 4: Portal Público de Bienvenida y Carga de Recetas (\texttt{welcome.blade.php})}
+Esta plantilla constituye la portada digital accesible al público. Integra componentes para la visualización del catálogo de medicamentos categorizado, verificación de farmacia de turno y el módulo de recepción de recetas médicas electrónicas con validación de archivo y formatos autorizados. En la Figura \ref{fig:qr_welcome} se proporciona el código QR para acceder a la plantilla completa en el repositorio.
 
-  </div>
-</body>
-</html>
-\end{lstlisting}
+\begin{figure}[H]
+    \centering
+    \qrcode[height=2.8cm]{https://github.com/Abi-up/Sistema-de-gestion-de-farmacia}\\[0.3cm]
+    \caption{Código QR de acceso al código fuente de \texttt{resources/views/welcome.blade.php} en GitHub.}
+    \label{fig:qr_welcome}
+\end{figure}
 
 \section{Resumen del Anexo}
 
-La formalización documental contenida en este capítulo de Anexos evidencia la solidez de la ingeniería de software aplicada a la capa de experiencia de usuario en \textit{Vitalis PharmaSys}. El sistema de diseño \textit{Clinical Precision UI} provee coherencia estética, consistencia operativa y accesibilidad visual rigurosa, mientras que la modularidad del motor Blade y los prototipos de interfaz aseguran que el personal farmacéutico disponga de una herramienta intuitiva, rápida y estrictamente apegada a los requerimientos normativos del sector salud.
+La formalización documental contenida en este apartado de Anexos evidencia la solidez de la ingeniería de software aplicada a la capa de experiencia de usuario en \textit{Vitalis PharmaSys}. El sistema de diseño \textit{Clinical Precision UI} provee coherencia estética, consistencia operativa y accesibilidad visual rigurosa, mientras que la integración de códigos QR garantiza una conexión directa, transparente y auditable entre la memoria académica y el código fuente alojado en el repositorio oficial de GitHub.
