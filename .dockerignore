@@ -20,6 +20,7 @@ AGENTS.md
 CLAUDE.md
 
 # Dependencias (se gestionan dentro del contenedor)
+vendor
 node_modules
 npm-debug.log
 yarn-error.log
@@ -30,6 +31,8 @@ storage/framework/sessions/*
 storage/framework/views/*
 storage/logs/*.log
 bootstrap/cache/*.php
+public/hot
+public/build
 
 # Tests y documentación pesada
 tests
