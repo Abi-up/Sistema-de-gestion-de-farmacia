@@ -25,21 +25,31 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'nombre' => fake()->firstName(),
+            'apellidos' => fake()->lastName(),
+            'correo' => fake()->unique()->safeEmail(),
+            'telefono' => fake()->numerify('##########'),
+            'usuario' => fake()->unique()->bothify('usuario_????_########'),
+            'contrasena_hash' => static::$password ??= Hash::make('password'),
+            'estado' => 'ACTIVO',
+            'tipo_cuenta' => User::TRABAJADOR,
+            'session_version' => 1,
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Genera un usuario inactivo sin inventar columnas de verificación de correo.
      */
-    public function unverified(): static
+    public function inactive(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'estado' => 'INACTIVO',
         ]);
+    }
+
+    public function customer(): static
+    {
+        return $this->state(fn (array $attributes): array => ['tipo_cuenta' => User::CLIENTE]);
     }
 }
