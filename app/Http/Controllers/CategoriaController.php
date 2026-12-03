@@ -4,77 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ActualizarCategoriaRequest;
 use App\Http\Requests\CrearCategoriaRequest;
-use App\Models\Categoria;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 
-class CategoriaController extends Controller
+class CategoriaController extends CatalogoController
 {
-    /**
-     * Lista las categorías con paginación y filtros por nombre y estado.
-     */
-    public function index(Request $request): JsonResponse
+    protected const RESOURCE = 'categorias';
+
+    protected const PERMISSION = 'catalogos';
+
+    public function store(CrearCategoriaRequest $request): RedirectResponse|JsonResponse
     {
-        $nombre = $request->query('nombre');
-        $activo = $request->query('activo');
-
-        $categorias = Categoria::query()
-            ->when($nombre, fn ($q) => $q->where('nombre', 'like', "%{$nombre}%"))
-            ->when($activo !== null, fn ($q) => $q->where('activo', filter_var($activo, FILTER_VALIDATE_BOOLEAN)))
-            ->orderBy('nombre', 'asc')
-            ->paginate((int) $request->query('per_page', 20));
-
-        return response()->json($categorias);
+        return $this->persist($request);
     }
 
-    /**
-     * Registra una nueva categoría en el sistema.
-     */
-    public function store(CrearCategoriaRequest $request): JsonResponse
+    public function update(ActualizarCategoriaRequest $request, int $id): RedirectResponse|JsonResponse
     {
-        $categoria = Categoria::create($request->validated());
-
-        return response()->json([
-            'message' => 'Categoría creada exitosamente.',
-            'categoria' => $categoria,
-        ], 201);
-    }
-
-    /**
-     * Consulta el detalle de una categoría específica.
-     */
-    public function show(int $id): JsonResponse
-    {
-        $categoria = Categoria::findOrFail($id);
-
-        return response()->json($categoria);
-    }
-
-    /**
-     * Actualiza los datos de una categoría existente.
-     */
-    public function update(ActualizarCategoriaRequest $request, int $id): JsonResponse
-    {
-        $categoria = Categoria::findOrFail($id);
-        $categoria->update($request->validated());
-
-        return response()->json([
-            'message' => 'Categoría actualizada exitosamente.',
-            'categoria' => $categoria,
-        ]);
-    }
-
-    /**
-     * Desactiva lógicamente una categoría preservando su historial.
-     */
-    public function destroy(int $id): JsonResponse
-    {
-        $categoria = Categoria::findOrFail($id);
-        $categoria->update(['activo' => false]);
-
-        return response()->json([
-            'message' => 'Categoría desactivada exitosamente.',
-            'categoria' => $categoria,
-        ]);
+        return $this->persist($request, $id);
     }
 }

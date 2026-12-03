@@ -25,7 +25,13 @@ class Presentacion extends Model
     protected $fillable = [
         'nombre',
         'descripcion',
+        'activo',
     ];
+
+    protected function casts(): array
+    {
+        return ['activo' => 'boolean'];
+    }
 
     /**
      * Medicamentos con esta presentación.

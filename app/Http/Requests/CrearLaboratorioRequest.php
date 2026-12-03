@@ -6,9 +6,22 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CrearLaboratorioRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('nombre'))) {
+            $this->merge(['nombre' => trim($this->input('nombre'))]);
+        }
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return config('auth.validation_messages');
+    }
+
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('catalogos.gestionar') ?? false;
     }
 
     /**
@@ -21,7 +34,7 @@ class CrearLaboratorioRequest extends FormRequest
             'direccion' => ['nullable', 'string', 'max:255'],
             'telefono' => ['nullable', 'string', 'max:20'],
             'correo' => ['nullable', 'string', 'email', 'max:100'],
-            'activo' => ['nullable', 'boolean'],
+            'activo' => ['sometimes', 'boolean'],
         ];
     }
 }

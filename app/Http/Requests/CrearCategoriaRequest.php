@@ -6,9 +6,22 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CrearCategoriaRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('nombre'))) {
+            $this->merge(['nombre' => trim($this->input('nombre'))]);
+        }
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return config('auth.validation_messages');
+    }
+
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('catalogos.gestionar') ?? false;
     }
 
     /**
@@ -18,8 +31,8 @@ class CrearCategoriaRequest extends FormRequest
     {
         return [
             'nombre' => ['required', 'string', 'max:100', 'unique:categorias,nombre'],
-            'descripcion' => ['nullable', 'string'],
-            'activo' => ['nullable', 'boolean'],
+            'descripcion' => ['nullable', 'string', 'max:5000'],
+            'activo' => ['sometimes', 'boolean'],
         ];
     }
 }

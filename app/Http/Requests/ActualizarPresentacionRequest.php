@@ -7,9 +7,22 @@ use Illuminate\Validation\Rule;
 
 class ActualizarPresentacionRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('nombre'))) {
+            $this->merge(['nombre' => trim($this->input('nombre'))]);
+        }
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return config('auth.validation_messages');
+    }
+
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('catalogos.gestionar') ?? false;
     }
 
     /**
@@ -27,7 +40,8 @@ class ActualizarPresentacionRequest extends FormRequest
                 'max:100',
                 Rule::unique('presentaciones', 'nombre')->ignore($presentacionId),
             ],
-            'descripcion' => ['nullable', 'string'],
+            'descripcion' => ['nullable', 'string', 'max:5000'],
+            'activo' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -7,9 +7,22 @@ use Illuminate\Validation\Rule;
 
 class ActualizarProveedorRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('nombre'))) {
+            $this->merge(['nombre' => trim($this->input('nombre'))]);
+        }
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return config('auth.validation_messages');
+    }
+
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('proveedores.gestionar') ?? false;
     }
 
     /**
@@ -18,9 +31,12 @@ class ActualizarProveedorRequest extends FormRequest
     public function rules(): array
     {
         $proveedorId = $this->route('proveedore') ?? $this->route('proveedor');
+        $provider = \App\Models\Proveedor::find($proveedorId);
+        $rfc = $this->input('rfc', $provider?->rfc);
+        $email = $this->input('correo', $provider?->correo);
 
         return [
-            'nombre' => ['sometimes', 'required', 'string', 'max:150'],
+            'nombre' => ['sometimes', 'required', 'string', 'max:150', Rule::unique('proveedores', 'nombre')->where('rfc', is_scalar($rfc) ? $rfc : null)->where('correo', is_scalar($email) ? $email : null)->ignore($proveedorId)],
             'rfc' => [
                 'nullable',
                 'string',
@@ -30,7 +46,7 @@ class ActualizarProveedorRequest extends FormRequest
             'direccion' => ['nullable', 'string', 'max:255'],
             'telefono' => ['nullable', 'string', 'max:20'],
             'correo' => ['nullable', 'string', 'email', 'max:100'],
-            'activo' => ['nullable', 'boolean'],
+            'activo' => ['sometimes', 'boolean'],
         ];
     }
 }
