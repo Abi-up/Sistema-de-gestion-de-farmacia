@@ -3,12 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Laboratorio;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\CatalogTestCase;
 
-class LaboratorioTest extends TestCase
+class LaboratorioTest extends CatalogTestCase
 {
-    use RefreshDatabase;
 
     public function test_lists_laboratorios()
     {

@@ -3,12 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Categoria;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\CatalogTestCase;
 
-class CategoriaTest extends TestCase
+class CategoriaTest extends CatalogTestCase
 {
-    use RefreshDatabase;
 
     public function test_lists_categorias()
     {

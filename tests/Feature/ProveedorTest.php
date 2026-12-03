@@ -8,12 +8,10 @@ use App\Models\Presentacion;
 use App\Models\Proveedor;
 use App\Models\Categoria;
 use App\Models\Medicamento;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\CatalogTestCase;
 
-class ProveedorTest extends TestCase
+class ProveedorTest extends CatalogTestCase
 {
-    use RefreshDatabase;
 
     public function test_lists_proveedores()
     {

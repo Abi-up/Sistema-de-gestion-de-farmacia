@@ -3,12 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Marca;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\CatalogTestCase;
 
-class MarcaTest extends TestCase
+class MarcaTest extends CatalogTestCase
 {
-    use RefreshDatabase;
 
     public function test_lists_marcas()
     {

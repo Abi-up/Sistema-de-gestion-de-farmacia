@@ -8,12 +8,10 @@ use App\Models\Presentacion;
 use App\Models\Proveedor;
 use App\Models\Categoria;
 use App\Models\Medicamento;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\CatalogTestCase;
 
-class PresentacionTest extends TestCase
+class PresentacionTest extends CatalogTestCase
 {
-    use RefreshDatabase;
 
     public function test_lists_presentaciones()
     {
@@ -79,19 +77,19 @@ class PresentacionTest extends TestCase
         $this->assertDatabaseHas('presentaciones', ['id' => $pres->id, 'nombre' => 'Nuevo']);
     }
 
-    public function test_deletes_when_no_medicamentos()
+    public function test_deactivates_when_no_medicamentos()
     {
         $pres = Presentacion::create(['nombre' => 'Libre', 'descripcion' => 'sin meds']);
 
         $response = $this->deleteJson("/api/presentaciones/{$pres->id}");
 
         $response->assertOk()
-                 ->assertJsonPath('message', 'Presentación eliminada exitosamente.');
+                 ->assertJsonPath('presentacion.activo', false);
 
-        $this->assertDatabaseMissing('presentaciones', ['id' => $pres->id]);
+        $this->assertDatabaseHas('presentaciones', ['id' => $pres->id, 'activo' => false]);
     }
 
-    public function test_rejects_deletion_when_has_medicamentos()
+    public function test_deactivation_preserves_associated_medicamentos()
     {
         // Necesitamos datos de referencia para crear un Medicamento
         $cat = Categoria::create(['nombre' => 'Cat', 'descripcion' => '']);
@@ -114,9 +112,7 @@ class PresentacionTest extends TestCase
 
         $response = $this->deleteJson("/api/presentaciones/{$pres->id}");
 
-        $response->assertStatus(422)
-                 ->assertJsonPath('message',
-                     'No se puede eliminar la presentación porque tiene medicamentos vinculados en el catálogo.');
+        $response->assertOk()->assertJsonPath('presentacion.activo', false);
 
         $this->assertDatabaseHas('presentaciones', ['id' => $pres->id]);
     }
