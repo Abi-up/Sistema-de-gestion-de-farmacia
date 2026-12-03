@@ -103,12 +103,12 @@
           </button>
 
           {{-- Botón Iniciar Sesión (Según Boceto 3) --}}
-          <a href="{{ url('/login') }}" 
+          <a href="{{ route('clientes.login') }}"
              class="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-[#1f7a8c] hover:bg-[#175f6d] text-white shadow-clinical-sm transition-all">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
             </svg>
-            <span>Iniciar Sesión</span>
+            <span>Acceso de clientes</span>
           </a>
 
           {{-- Botón Hamburguesa Móvil --}}
@@ -132,7 +132,7 @@
         </a>
         <span class="text-[#bfdbf7] dark:text-[#1a3549] select-none">•</span>
 
-        <a href="{{ url('/#productos') }}" 
+        <a href="{{ route('catalogo.index') }}"
            class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:text-[#022b3a] dark:hover:text-[#ffffff] hover:bg-[#e1e5f2]/30 dark:hover:bg-[#132838] transition-colors">
           Productos
         </a>
@@ -159,7 +159,7 @@
       {{-- Menú Desplegable Móvil --}}
       <div id="mobile-nav" class="hidden md:hidden py-3 border-t border-[#e8eff5] dark:border-[#1a3549] flex flex-col gap-1">
         <a href="{{ url('/#inicio') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#022b3a] dark:text-white hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Inicio</a>
-        <a href="{{ url('/#productos') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Productos</a>
+        <a href="{{ route('catalogo.index') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Productos</a>
         <a href="{{ url('/#promociones') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Promociones</a>
         <a href="{{ url('/#servicios') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Servicios</a>
         <a href="{{ url('/#contacto') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Contacto</a>
@@ -201,11 +201,11 @@
         <div>
           <h4 class="font-semibold text-white text-sm uppercase tracking-wider mb-3">Medicamentos</h4>
           <ul class="space-y-2 text-xs">
-            <li><a href="{{ url('/#productos') }}" class="hover:text-white transition-colors">Venta con Receta Médica</a></li>
-            <li><a href="{{ url('/#productos') }}" class="hover:text-white transition-colors">Bioequivalentes Genéricos</a></li>
-            <li><a href="{{ url('/#productos') }}" class="hover:text-white transition-colors">Tratamientos Crónicos</a></li>
-            <li><a href="{{ url('/#productos') }}" class="hover:text-white transition-colors">Línea Pediátrica</a></li>
-            <li><a href="{{ url('/#productos') }}" class="hover:text-white transition-colors">Cadena de Frío Monitoreada</a></li>
+            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Venta con Receta Médica</a></li>
+            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Bioequivalentes Genéricos</a></li>
+            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Tratamientos Crónicos</a></li>
+            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Línea Pediátrica</a></li>
+            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Cadena de Frío Monitoreada</a></li>
           </ul>
         </div>
 
@@ -229,7 +229,7 @@
             <p><span class="text-white font-semibold">Dirección:</span> Av. Providencia 1450, Sede Central</p>
             <p><span class="text-white font-semibold">Horario:</span> Continuado 24 horas, Lunes a Domingo</p>
             <div class="pt-2">
-              <a href="{{ url('/login') }}" class="inline-block px-3 py-1.5 rounded-lg bg-[#1f7a8c] text-white text-xs font-semibold hover:bg-[#175f6d] transition-colors">
+              <a href="{{ route('login') }}" class="inline-block px-3 py-1.5 rounded-lg bg-[#1f7a8c] text-white text-xs font-semibold hover:bg-[#175f6d] transition-colors">
                 Acceso Personal Autorizado &rarr;
               </a>
             </div>

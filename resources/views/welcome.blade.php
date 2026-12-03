@@ -16,7 +16,7 @@
       
       {{-- Columna Izquierda: Mensaje Central y Llamadas a la Acción --}}
       <div class="lg:col-span-7 flex flex-col space-y-6">
-        
+
         {{-- Badge de Certificación --}}
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0d1e2b] border border-[#e8eff5] dark:border-[#1a3549] shadow-clinical-sm self-start">
           <svg class="w-4 h-4 text-[#1f7a8c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -75,7 +75,7 @@
 
       {{-- Columna Derecha: Componente 3D Inmersivo y Profesional --}}
       <div class="lg:col-span-5 relative flex flex-col items-center justify-center">
-        
+
         {{-- Marco Contenedor del Render 3D --}}
         <div class="relative w-full aspect-square max-w-md rounded-2xl bg-white dark:bg-[#0d1e2b] border border-[#e8eff5] dark:border-[#1a3549] shadow-clinical-lg p-2 overflow-hidden flex items-center justify-center">
           
@@ -147,7 +147,7 @@
           </svg>
         </div>
         <span class="text-xs font-bold text-[#022b3a] dark:text-white block">Con Receta</span>
-        <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">1,420 ítems</span>
+
       </a>
 
       {{-- Categoría 2 --}}
@@ -158,7 +158,7 @@
           </svg>
         </div>
         <span class="text-xs font-bold text-[#022b3a] dark:text-white block">Bioequivalentes</span>
-        <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">890 ítems</span>
+
       </a>
 
       {{-- Categoría 3 --}}
@@ -169,7 +169,7 @@
           </svg>
         </div>
         <span class="text-xs font-bold text-[#022b3a] dark:text-white block">Trat. Crónicos</span>
-        <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">640 ítems</span>
+
       </a>
 
       {{-- Categoría 4 --}}
@@ -180,7 +180,7 @@
           </svg>
         </div>
         <span class="text-xs font-bold text-[#022b3a] dark:text-white block">Cadena de Frío</span>
-        <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">180 ítems</span>
+
       </a>
 
       {{-- Categoría 5 --}}
@@ -191,7 +191,7 @@
           </svg>
         </div>
         <span class="text-xs font-bold text-[#022b3a] dark:text-white block">Pediátricos</span>
-        <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">310 ítems</span>
+
       </a>
 
       {{-- Categoría 6 --}}
@@ -202,7 +202,7 @@
           </svg>
         </div>
         <span class="text-xs font-bold text-[#022b3a] dark:text-white block">Urgencias</span>
-        <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">220 ítems</span>
+
       </a>
 
     </div>
@@ -211,124 +211,12 @@
 
 {{-- 3. Catálogo de Medicamentos Destacados --}}
 <section id="productos" class="py-14 bg-[#f4f7f9] dark:bg-[#08141d]">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    
-    <div class="flex items-center justify-between mb-8">
-      <div>
-        <span class="text-xs font-bold text-[#1f7a8c] uppercase tracking-wider">Disponibilidad en Tiempo Real</span>
-        <h2 class="font-brand font-bold text-2xl sm:text-3xl text-[#022b3a] dark:text-white mt-1">Medicamentos Más Solicitados</h2>
-      </div>
-      <a href="{{ url('/login') }}" class="text-xs font-semibold text-[#1f7a8c] hover:underline">
-        Consultar inventario completo &rarr;
-      </a>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="font-brand text-3xl font-bold text-[#022b3a] dark:text-white">Consulta el catálogo de la farmacia</h2>
+        <p class="mt-4 max-w-3xl text-[#526e7d] dark:text-[#a1b8c7]">Busca medicamentos por nombre o principio activo y consulta los productos con lotes aptos disponibles. Los medicamentos que requieren receta están identificados en el catálogo.</p>
+        <a href="{{ route('catalogo.index') }}" class="inline-flex mt-7 rounded-lg px-5 py-3 bg-[#1f7a8c] text-white font-semibold">Explorar medicamentos</a>
+        <p class="mt-4 text-sm text-[#526e7d] dark:text-[#a1b8c7]">La consulta no reserva unidades ni permite compras o pagos en línea.</p>
     </div>
-
-    {{-- Cuadrícula de Medicamentos --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      
-      {{-- Card 1: Amoxicilina --}}
-      <div class="bg-white dark:bg-[#0d1e2b] border border-[#e8eff5] dark:border-[#1a3549] rounded-2xl p-4 shadow-clinical-sm flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e6f7f2] text-[#0f6b4f] border border-[#b8ebd9]">
-              En Stock
-            </span>
-            <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">Lote: AMX-2026-09</span>
-          </div>
-          <h3 class="font-bold text-sm text-[#022b3a] dark:text-white">Amoxicilina + Ác. Clavulánico</h3>
-          <p class="text-xs text-[#526e7d] dark:text-[#a1b8c7] mt-1">500mg / 125mg • 21 Comprimidos Recubiertos</p>
-          <div class="mt-3">
-            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-[#bfdbf7]/30 text-[#022b3a] dark:text-[#bfdbf7]">
-              Receta Médica Retenida
-            </span>
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-t border-[#e8eff5] dark:border-[#1a3549] flex items-center justify-between">
-          <span class="font-bold text-base text-[#022b3a] dark:text-white tabular-nums">$ 12.890</span>
-          <a href="{{ url('/login') }}" class="px-3 py-1.5 rounded-lg bg-[#1f7a8c] hover:bg-[#175f6d] text-white text-xs font-semibold transition-colors">
-            Dispensar
-          </a>
-        </div>
-      </div>
-
-      {{-- Card 2: Paracetamol Bioequivalente --}}
-      <div class="bg-white dark:bg-[#0d1e2b] border border-[#e8eff5] dark:border-[#1a3549] rounded-2xl p-4 shadow-clinical-sm flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e6f7f2] text-[#0f6b4f] border border-[#b8ebd9]">
-              En Stock
-            </span>
-            <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">Lote: PCT-8841</span>
-          </div>
-          <h3 class="font-bold text-sm text-[#022b3a] dark:text-white">Paracetamol Bioequivalente</h3>
-          <p class="text-xs text-[#526e7d] dark:text-[#a1b8c7] mt-1">500mg • 20 Comprimidos Ranurados</p>
-          <div class="mt-3">
-            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-[#e1e5f2]/50 text-[#022b3a] dark:text-white">
-              Venta Directa
-            </span>
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-t border-[#e8eff5] dark:border-[#1a3549] flex items-center justify-between">
-          <span class="font-bold text-base text-[#022b3a] dark:text-white tabular-nums">$ 1.490</span>
-          <a href="{{ url('/login') }}" class="px-3 py-1.5 rounded-lg bg-[#1f7a8c] hover:bg-[#175f6d] text-white text-xs font-semibold transition-colors">
-            Dispensar
-          </a>
-        </div>
-      </div>
-
-      {{-- Card 3: Losartán Potásico --}}
-      <div class="bg-white dark:bg-[#0d1e2b] border border-[#e8eff5] dark:border-[#1a3549] rounded-2xl p-4 shadow-clinical-sm flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e6f7f2] text-[#0f6b4f] border border-[#b8ebd9]">
-              En Stock
-            </span>
-            <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">Lote: LSR-2026-11</span>
-          </div>
-          <h3 class="font-bold text-sm text-[#022b3a] dark:text-white">Losartán Potásico</h3>
-          <p class="text-xs text-[#526e7d] dark:text-[#a1b8c7] mt-1">50mg • 30 Comprimidos Recubiertos</p>
-          <div class="mt-3">
-            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-[#bfdbf7]/30 text-[#022b3a] dark:text-[#bfdbf7]">
-              Tratamiento Crónico
-            </span>
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-t border-[#e8eff5] dark:border-[#1a3549] flex items-center justify-between">
-          <span class="font-bold text-base text-[#022b3a] dark:text-white tabular-nums">$ 3.990</span>
-          <a href="{{ url('/login') }}" class="px-3 py-1.5 rounded-lg bg-[#1f7a8c] hover:bg-[#175f6d] text-white text-xs font-semibold transition-colors">
-            Dispensar
-          </a>
-        </div>
-      </div>
-
-      {{-- Card 4: Insulina NPH (Cadena de Frío) --}}
-      <div class="bg-white dark:bg-[#0d1e2b] border border-[#e8eff5] dark:border-[#1a3549] rounded-2xl p-4 shadow-clinical-sm flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#fef6e7] text-[#a05e03] border border-[#fcdca7]">
-              Bajo Stock (4 viales)
-            </span>
-            <span class="text-[10px] text-[#526e7d] dark:text-[#a1b8c7]">Lote: INS-004</span>
-          </div>
-          <h3 class="font-bold text-sm text-[#022b3a] dark:text-white">Insulina Humana NPH</h3>
-          <p class="text-xs text-[#526e7d] dark:text-[#a1b8c7] mt-1">100 UI/ml • Vial 10ml Inyectable</p>
-          <div class="mt-3">
-            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-[#ffdad6] text-[#ba1a1a]">
-              Refrigerado 2°C a 8°C
-            </span>
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-t border-[#e8eff5] dark:border-[#1a3549] flex items-center justify-between">
-          <span class="font-bold text-base text-[#022b3a] dark:text-white tabular-nums">$ 18.500</span>
-          <a href="{{ url('/login') }}" class="px-3 py-1.5 rounded-lg bg-[#1f7a8c] hover:bg-[#175f6d] text-white text-xs font-semibold transition-colors">
-            Dispensar
-          </a>
-        </div>
-      </div>
-
-    </div>
-
-  </div>
 </section>
 
 {{-- 4. Sección de Servicios Clínicos --}}
@@ -426,13 +314,13 @@
       <div class="rounded-2xl overflow-hidden border border-[#e8eff5] dark:border-[#1a3549] bg-white dark:bg-[#0d1e2b] p-6 shadow-clinical-sm">
         <h3 class="font-bold text-base text-[#022b3a] dark:text-white mb-2">Consulta de Stock Inmediata</h3>
         <p class="text-xs text-[#526e7d] dark:text-[#a1b8c7] mb-4">
-          Ingresa el nombre o principio activo del medicamento para verificar su disponibilidad inmediata en nuestra sucursal.
+          Ingresa el nombre o principio activo del medicamento para verificar su disponibilidad inmediata en nuestra farmacia.
         </p>
 
-        <form class="space-y-3" onsubmit="event.preventDefault();">
+        <form method="GET" action="{{ route('catalogo.index') }}" class="space-y-3">
           <div>
-            <label class="block text-xs font-semibold text-[#022b3a] dark:text-white mb-1">Nombre del Medicamento</label>
-            <input type="text" placeholder="Ej: Metformina, Salbutamol, Losartán..." class="w-full text-xs rounded-xl px-3.5 py-2.5 bg-[#f4f7f9] dark:bg-[#132838] border border-[#e8eff5] dark:border-[#1a3549] text-[#022b3a] dark:text-white focus:outline-none focus:border-[#1f7a8c]">
+            <label for="consulta-catalogo" class="block text-xs font-semibold text-[#022b3a] dark:text-white mb-1">Nombre del Medicamento</label>
+            <input id="consulta-catalogo" name="q" type="text" maxlength="150" placeholder="Ej: Metformina, Salbutamol, Losartán..." class="w-full text-xs rounded-xl px-3.5 py-2.5 bg-[#f4f7f9] dark:bg-[#132838] border border-[#e8eff5] dark:border-[#1a3549] text-[#022b3a] dark:text-white focus:outline-none focus:border-[#1f7a8c]">
           </div>
           <button type="submit" class="w-full py-2.5 rounded-xl font-semibold text-xs bg-[#1f7a8c] hover:bg-[#175f6d] text-white transition-all shadow-clinical-sm">
             Verificar Existencia en Turno
