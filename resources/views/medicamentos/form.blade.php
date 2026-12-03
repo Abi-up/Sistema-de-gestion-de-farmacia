@@ -1,0 +1,15 @@
+@extends('layouts.app')
+@section('title', 'Administrar medicamento')
+@section('content')
+<section class="max-w-3xl"><h1 class="font-brand text-3xl font-bold mb-7">{{ $medicamento->exists ? 'Editar medicamento' : 'Registrar medicamento' }}</h1>
+<form method="POST" action="{{ $medicamento->exists ? route('gestion.medicamentos.update', $medicamento) : route('gestion.medicamentos.store') }}" class="space-y-6">
+@csrf @if ($medicamento->exists) @method('PUT') @endif
+<div class="grid sm:grid-cols-2 gap-5"><x-form-field name="nombre" label="Nombre comercial" :value="$medicamento->nombre" required maxlength="150" /><x-form-field name="principio_activo" label="Nombre genérico o principio activo" :value="$medicamento->principio_activo" maxlength="150" />
+<x-form-field name="codigo_barras" label="Código de barras (opcional)" :value="$medicamento->codigo_barras" maxlength="50" /><x-form-field name="precio_venta" label="Precio de venta" type="number" :value="$medicamento->precio_venta" required min="0" max="99999999.99" step="0.01" /></div>
+<div class="grid sm:grid-cols-2 gap-5">@foreach ($catalogos as $relation => $items)<div><label for="{{ $relation }}_id" class="block text-sm font-semibold mb-2">{{ ucfirst($relation) }}</label><select id="{{ $relation }}_id" name="{{ $relation }}_id" required class="w-full rounded-lg p-3 border border-[#bfdbf7] bg-white dark:bg-[#132838]"><option value="">Selecciona una opción</option>@foreach ($items as $item)<option value="{{ $item->id }}" @selected((string) old($relation.'_id', $medicamento->{$relation.'_id'}) === (string) $item->id)>{{ $item->nombre }}{{ $item->activo ? '' : ' (inactivo; vínculo histórico)' }}</option>@endforeach</select></div>@endforeach</div>
+@foreach (['formula' => 'Fórmula o composición', 'descripcion' => 'Descripción'] as $field => $label)@php($textValue = old($field, $medicamento->{$field}))<div><label for="{{ $field }}" class="block text-sm font-semibold mb-2">{{ $label }}</label><textarea id="{{ $field }}" name="{{ $field }}" rows="4" maxlength="5000" class="w-full rounded-lg p-3 border border-[#bfdbf7] bg-white dark:bg-[#132838]">{{ is_scalar($textValue) ? $textValue : '' }}</textarea></div>@endforeach
+<div class="flex flex-wrap gap-6">@foreach (['requiere_receta' => 'Requiere receta', 'activo' => 'Medicamento activo'] as $field => $label)<label class="flex gap-3 items-center min-h-11"><input type="hidden" name="{{ $field }}" value="0"><input type="checkbox" name="{{ $field }}" value="1" @checked(old($field, $medicamento->{$field} ?? ($field === 'activo')))>{{ $label }}</label>@endforeach</div>
+<p class="text-sm text-[#526e7d] dark:text-[#a1b8c7]">Las existencias se consultan por lote. Este formulario no modifica cantidades ni costos históricos de compra.</p>
+<div class="flex gap-5 items-center"><button class="px-5 py-3 rounded-lg bg-[#1f7a8c] text-white font-semibold">Guardar medicamento</button><a class="underline" href="{{ route('gestion.medicamentos.index') }}">Cancelar</a></div>
+</form></section>
+@endsection

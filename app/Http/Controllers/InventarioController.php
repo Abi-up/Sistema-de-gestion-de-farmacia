@@ -10,9 +10,21 @@ use App\Models\MovimientoInventario;
 use App\Services\InventarioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\View\View;
 
-class InventarioController extends Controller
+class InventarioController extends Controller implements HasMiddleware
 {
+    /** @return array<int, Middleware|string> */
+    public static function middleware(): array
+    {
+        return ['portal:TRABAJADOR',
+            new Middleware('permiso:inventario.consultar', only: ['index', 'stockTotal', 'lotesFefo']),
+            new Middleware('permiso:inventario.gestionar', except: ['index', 'stockTotal', 'lotesFefo'])];
+    }
+
     public function __construct(
         protected InventarioService $inventarioService
     ) {
@@ -21,18 +33,31 @@ class InventarioController extends Controller
     /**
      * Consulta el catálogo de existencias y lotes disponibles.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:150'], 'medicamento_id' => ['nullable', 'integer', 'exists:medicamentos,id'],
+            'estado' => ['nullable', 'in:DISPONIBLE,POR_CADUCAR,CADUCADO,CUARENTENA,AGOTADO'],
+            'vista' => ['nullable', 'in:disponibles,por_caducar,caducados,cuarentena,agotados'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
         $medicamentoId = $request->query('medicamento_id');
         $estado = $request->query('estado');
 
         $lotes = Lote::with(['medicamento.categoria', 'medicamento.presentacion'])
+            ->when($filters['q'] ?? null, fn (Builder $query, string $search): Builder => $query->whereHas('medicamento', fn (Builder $medication): Builder => $medication->buscar($search)))
             ->when($medicamentoId, fn ($q) => $q->where('medicamento_id', (int) $medicamentoId))
             ->when($estado, fn ($q) => $q->where('estado', strtoupper((string) $estado)))
+            ->when(($filters['vista'] ?? '') === 'disponibles', fn (Builder $query): Builder => $query->vendibles())
+            ->when(($filters['vista'] ?? '') === 'por_caducar', fn (Builder $query): Builder => $query->vendibles()->where('fecha_caducidad', '<=', today()->addDays(30)->toDateString()))
+            ->when(($filters['vista'] ?? '') === 'caducados', fn (Builder $query): Builder => $query->where(fn (Builder $nested): Builder => $nested->where('fecha_caducidad', '<=', today()->toDateString())->orWhere('estado', 'CADUCADO')))
+            ->when(($filters['vista'] ?? '') === 'cuarentena', fn (Builder $query): Builder => $query->where('estado', 'CUARENTENA'))
+            ->when(($filters['vista'] ?? '') === 'agotados', fn (Builder $query): Builder => $query->where('cantidad_disponible', 0))
             ->orderBy('fecha_caducidad', 'asc')
-            ->paginate((int) $request->query('per_page', 25));
+            ->orderBy('id')
+            ->paginate((int) ($filters['per_page'] ?? 25))->withQueryString();
 
-        return response()->json($lotes);
+        return ($request->is('api/*') || $request->expectsJson()) ? response()->json($lotes) : view('inventario.index', ['lotes' => $lotes]);
     }
 
     /**

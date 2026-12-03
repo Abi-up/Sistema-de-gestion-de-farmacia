@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,6 +30,9 @@ class Medicamento extends Model
         'marca_id',
         'laboratorio_id',
         'nombre',
+        'principio_activo',
+        'descripcion',
+        'precio_venta',
         'formula',
         'codigo_barras',
         'requiere_receta',
@@ -45,6 +49,7 @@ class Medicamento extends Model
         return [
             'requiere_receta' => 'boolean',
             'activo' => 'boolean',
+            'precio_venta' => 'decimal:2',
         ];
     }
 
@@ -110,5 +115,35 @@ class Medicamento extends Model
     public function detallesVenta(): HasMany
     {
         return $this->hasMany(DetalleVenta::class, 'medicamento_id');
+    }
+
+    public function scopeBuscar(Builder $query, ?string $search): Builder
+    {
+        if ($search === null || trim($search) === '') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $nested) use ($search): void {
+            $nested->where('nombre', 'like', '%'.$search.'%')
+                ->orWhere('codigo_barras', 'like', '%'.$search.'%')
+                ->orWhere('principio_activo', 'like', '%'.$search.'%')
+                ->orWhere('formula', 'like', '%'.$search.'%');
+        });
+    }
+
+    public function scopeConStockDisponible(Builder $query): Builder
+    {
+        return $query->withSum(['lotes as stock_disponible' => fn (Builder $lots): Builder => $lots->vendibles()], 'cantidad_disponible');
+    }
+
+    public function scopePublicables(Builder $query): Builder
+    {
+        $query->where('medicamentos.activo', true);
+
+        foreach (['categoria', 'marca', 'laboratorio', 'presentacion'] as $relation) {
+            $query->whereHas($relation, fn (Builder $catalog): Builder => $catalog->where('activo', true));
+        }
+
+        return $query->whereHas('lotes', fn (Builder $lots): Builder => $lots->vendibles());
     }
 }

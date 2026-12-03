@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,6 +48,13 @@ class Lote extends Model
             'cantidad_inicial' => 'integer',
             'cantidad_disponible' => 'integer',
         ];
+    }
+
+    public function scopeVendibles(Builder $query): Builder
+    {
+        return $query->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])
+            ->where('fecha_caducidad', '>', today()->toDateString())
+            ->where('cantidad_disponible', '>', 0);
     }
 
     /**
