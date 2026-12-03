@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\VerificarPermiso;
 use App\Http\Middleware\VerificarRol;
+use App\Http\Middleware\VerificarPortal;
+use App\Http\Middleware\VerificarSesionActiva;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,7 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [VerificarSesionActiva::class]);
+        $middleware->redirectUsersTo(fn (Request $request): string => $request->user()?->tipo_cuenta === 'CLIENTE' ? route('clientes.inicio') : route('dashboard'));
+        $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('clientes/*') ? route('clientes.login') : route('login'));
         $middleware->alias([
+            'portal' => VerificarPortal::class,
             'rol' => VerificarRol::class,
             'roles' => VerificarRol::class,
             'permiso' => VerificarPermiso::class,
@@ -23,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['password', 'password_confirmation', 'password_actual', 'contrasena_hash', 'token']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

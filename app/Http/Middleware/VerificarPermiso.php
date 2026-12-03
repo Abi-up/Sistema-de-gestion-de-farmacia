@@ -34,6 +34,8 @@ class VerificarPermiso
         }
 
         // 2. Verificar estado del usuario si el campo existe
+        abort_unless($user->tipo_cuenta === 'TRABAJADOR', 403, 'Este recurso está reservado a trabajadores.');
+
         if (isset($user->estado) && strtoupper((string) $user->estado) !== 'ACTIVO') {
             if ($request->expectsJson()) {
                 return response()->json([
@@ -62,9 +64,7 @@ class VerificarPermiso
         }
 
         // 4. Cargar relaciones sin sobrecargar consultas si el modelo existe en la base de datos
-        if ($user->exists && (! $user->relationLoaded('roles') || $user->roles->contains(fn ($rol) => ! $rol->relationLoaded('permisos')))) {
-            $user->loadMissing('roles.permisos');
-        }
+        $user->load('roles.permisos');
 
         // 5. Extraer los permisos asociados a los roles activos del usuario
         $userPermissions = $user->roles

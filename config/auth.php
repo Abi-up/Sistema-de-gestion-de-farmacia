@@ -95,7 +95,7 @@ return [
     'passwords' => [
         'users' => [
             'provider' => 'users',
-            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'table' => 'recuperacion_contrasena',
             'expire' => 60,
             'throttle' => 60,
         ],
@@ -113,5 +113,21 @@ return [
     */
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+
+    'validation_messages' => [
+        'required' => 'El campo :attribute es obligatorio.',
+        'email' => 'Escribe un correo electrónico válido.',
+        'unique' => 'No se puede utilizar ese valor para :attribute.',
+        'confirmed' => 'La confirmación de contraseña no coincide.',
+        'prohibited' => 'El campo :attribute no está permitido en esta operación.',
+        'max' => 'El campo :attribute supera el límite permitido (:max).',
+        'min' => 'El campo :attribute debe tener al menos :min caracteres o elementos.',
+        'current_password' => 'La contraseña actual no es correcta.',
+        'password.letters' => 'La contraseña debe contener letras.',
+        'password.mixed' => 'La contraseña debe contener mayúsculas y minúsculas.',
+        'password.numbers' => 'La contraseña debe contener números.',
+        'exists' => 'La opción seleccionada para :attribute no está disponible.',
+        'in' => 'La opción seleccionada para :attribute no está permitida.',
+    ],
 
 ];

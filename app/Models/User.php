@@ -4,13 +4,19 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Notifications\Notification;
 
 class User extends Authenticatable
 {
+    public const TRABAJADOR = 'TRABAJADOR';
+
+    public const CLIENTE = 'CLIENTE';
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
@@ -18,6 +24,12 @@ class User extends Authenticatable
      * Tabla asociada al modelo en la base de datos.
      */
     protected $table = 'usuarios';
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'tipo_cuenta' => self::TRABAJADOR,
+        'session_version' => 1,
+    ];
 
     /**
      * Los atributos que son asignables en masa.
@@ -42,14 +54,23 @@ class User extends Authenticatable
     protected $hidden = [
         'contrasena_hash',
         'remember_token',
+        'session_version',
     ];
+
+    /**
+     * Columna que Laravel debe utilizar al validar y actualizar la contraseña.
+     */
+    public function getAuthPasswordName(): string
+    {
+        return 'contrasena_hash';
+    }
 
     /**
      * Obtiene la contraseña para la autenticación de Laravel.
      */
-    public function getAuthPassword()
+    public function getAuthPassword(): string
     {
-        return $this->contrasena_hash;
+        return (string) $this->getAttribute($this->getAuthPasswordName());
     }
 
     /**
@@ -61,6 +82,7 @@ class User extends Authenticatable
     {
         return [
             'contrasena_hash' => 'hashed',
+            'session_version' => 'integer',
         ];
     }
 
@@ -127,5 +149,45 @@ class User extends Authenticatable
     public function movimientosInventario(): HasMany
     {
         return $this->hasMany(MovimientoInventario::class, 'usuario_id');
+    }
+
+    public function getEmailForPasswordReset(): string
+    {
+        return $this->correo;
+    }
+
+    public function routeNotificationForMail(?Notification $notification = null): string
+    {
+        return $this->correo;
+    }
+
+    public function hasRole(string $role): bool
+    {
+        return $this->tipo_cuenta === self::TRABAJADOR
+            && $this->estado === 'ACTIVO'
+            && $this->roles()->where('activo', true)->where('nombre', $role)->exists();
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->tipo_cuenta !== self::TRABAJADOR || $this->estado !== 'ACTIVO') {
+            return false;
+        }
+
+        return $this->roles()->where('activo', true)
+            ->whereHas('permisos', fn (Builder $query): Builder => $query->where('nombre', $permission))
+            ->exists();
+    }
+
+    /** @return array<int, string> */
+    public function effectivePermissions(): array
+    {
+        if ($this->tipo_cuenta !== self::TRABAJADOR || $this->estado !== 'ACTIVO') {
+            return [];
+        }
+
+        return $this->roles()->where('activo', true)->with('permisos')->get()
+            ->flatMap(fn (Rol $role) => $role->permisos->pluck('nombre'))
+            ->unique()->sort()->values()->all();
     }
 }

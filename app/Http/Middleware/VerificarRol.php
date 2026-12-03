@@ -34,6 +34,8 @@ class VerificarRol
         }
 
         // 2. Verificar estado del usuario si el campo existe
+        abort_unless($user->tipo_cuenta === 'TRABAJADOR', 403, 'Este recurso está reservado a trabajadores.');
+
         if (isset($user->estado) && strtoupper((string) $user->estado) !== 'ACTIVO') {
             if ($request->expectsJson()) {
                 return response()->json([
@@ -62,6 +64,7 @@ class VerificarRol
         }
 
         // 4. Obtener los nombres de roles activos del usuario mediante la relación Eloquent
+        $user->load('roles');
         $userRoleNames = $user->roles
             ->filter(fn ($rol) => (bool) $rol->activo)
             ->pluck('nombre')
