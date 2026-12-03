@@ -1,25 +1,68 @@
 <?php
 
+use App\Http\Controllers\AccesoController;
+use App\Http\Controllers\ContrasenaController;
+use App\Http\Controllers\PerfilClienteController;
+use App\Http\Controllers\RolController;
+use App\Http\Controllers\TrabajadorController;
+use App\Models\User;
+use App\Http\Controllers\CatalogoPublicoController;
+use App\Http\Controllers\MedicamentoController;
+use App\Http\Controllers\InventarioController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes - Vitalis PharmaSys
-|--------------------------------------------------------------------------
-| Portal Público, Portal Privado (Sistema) y Autenticación Split-Screen.
-*/
+Route::view('/', 'welcome')->name('home');
+Route::get('/catalogo', [CatalogoPublicoController::class, 'index'])->name('catalogo.index');
+Route::get('/catalogo/{id}', [CatalogoPublicoController::class, 'show'])->whereNumber('id')->name('catalogo.show');
+Route::redirect('/trabajadores/login', '/login')->name('trabajadores.login');
 
-// Portal Público
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AccesoController::class, 'login'])->name('login')->defaults('portal_type', User::TRABAJADOR);
+    Route::post('/login', [AccesoController::class, 'authenticate'])->middleware('throttle:auth-portal')->name('trabajadores.login.store')->defaults('portal_type', User::TRABAJADOR);
+    Route::get('/clientes/login', [AccesoController::class, 'login'])->name('clientes.login')->defaults('portal_type', User::CLIENTE);
+    Route::post('/clientes/login', [AccesoController::class, 'authenticate'])->middleware('throttle:auth-portal')->name('clientes.login.store')->defaults('portal_type', User::CLIENTE);
+    Route::get('/clientes/registro', [AccesoController::class, 'registration'])->name('clientes.register');
+    Route::post('/clientes/registro', [AccesoController::class, 'register'])->middleware('throttle:auth-portal')->name('clientes.register.store');
 
-// Portal Privado (Panel del Sistema con Lanzador 9 Puntos)
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->name('dashboard');
+    foreach (['trabajadores' => User::TRABAJADOR, 'clientes' => User::CLIENTE] as $prefix => $type) {
+        Route::get('/'.$prefix.'/recuperar-contrasena', [ContrasenaController::class, 'request'])->name($prefix.'.password.request')->defaults('portal_type', $type);
+        Route::post('/'.$prefix.'/recuperar-contrasena', [ContrasenaController::class, 'email'])->middleware('throttle:password-portal')->name($prefix.'.password.email')->defaults('portal_type', $type);
+        Route::get('/'.$prefix.'/restablecer-contrasena/{token}', [ContrasenaController::class, 'form'])->name($prefix.'.password.reset')->defaults('portal_type', $type);
+        Route::post('/'.$prefix.'/restablecer-contrasena', [ContrasenaController::class, 'reset'])->middleware('throttle:password-portal')->name($prefix.'.password.update')->defaults('portal_type', $type);
+    }
+});
 
-// Autenticación (Bocetos 4 y 5)
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
+Route::middleware('portal:TRABAJADOR')->group(function (): void {
+    Route::prefix('gestion')->name('gestion.')->group(function (): void {
+        foreach ([
+            'categorias' => \App\Http\Controllers\CategoriaController::class,
+            'marcas' => \App\Http\Controllers\MarcaController::class,
+            'laboratorios' => \App\Http\Controllers\LaboratorioController::class,
+            'presentaciones' => \App\Http\Controllers\PresentacionController::class,
+            'proveedores' => \App\Http\Controllers\ProveedorController::class,
+        ] as $resource => $controller) {
+            $definition = config('catalogos.'.$resource);
+            Route::resource($resource, $controller)->parameters([$resource => $definition['singular']])
+                ->middleware('permiso:'.$definition['permission'].'.consultar')
+                ->where([$definition['singular'] => '[0-9]+']);
+        }
+        Route::resource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])
+            ->middleware('permiso:catalogos.consultar');
+        Route::get('/inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar')->name('inventario.index');
+    });
+    Route::view('/dashboard', 'dashboard')->middleware('permiso:dashboard.consultar')->name('dashboard');
+    Route::post('/trabajadores/logout', [AccesoController::class, 'logout'])->name('trabajadores.logout');
+
+    Route::prefix('admin')->name('admin.')->middleware('rol:Administrador')->group(function (): void {
+        Route::resource('trabajadores', TrabajadorController::class)->parameters(['trabajadores' => 'trabajador'])->except(['show', 'destroy'])->middleware('permiso:trabajadores.gestionar');
+        Route::get('/roles', [RolController::class, 'index'])->middleware('permiso:roles.gestionar')->name('roles.index');
+        Route::put('/roles/{rol}', [RolController::class, 'update'])->middleware('permiso:roles.gestionar')->name('roles.update');
+    });
+});
+
+Route::prefix('clientes')->name('clientes.')->middleware('portal:CLIENTE')->group(function (): void {
+    Route::get('/portal', [PerfilClienteController::class, 'home'])->name('inicio');
+    Route::get('/perfil', [PerfilClienteController::class, 'edit'])->name('perfil');
+    Route::put('/perfil', [PerfilClienteController::class, 'update'])->name('perfil.update');
+    Route::post('/logout', [AccesoController::class, 'logout'])->name('logout');
+});

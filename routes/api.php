@@ -5,6 +5,8 @@ use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\PresentacionController;
 use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\MedicamentoController;
+use App\Http\Controllers\InventarioController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,9 +15,20 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Módulos de Catálogos Maestros (Fase 1)
-Route::apiResource('categorias', CategoriaController::class);
-Route::apiResource('presentaciones', PresentacionController::class);
-Route::apiResource('marcas', MarcaController::class);
-Route::apiResource('laboratorios', LaboratorioController::class);
-Route::apiResource('proveedores', ProveedorController::class);
+Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
+    foreach ([
+        'categorias' => CategoriaController::class,
+        'presentaciones' => PresentacionController::class,
+        'marcas' => MarcaController::class,
+        'laboratorios' => LaboratorioController::class,
+        'proveedores' => ProveedorController::class,
+    ] as $resource => $controller) {
+        $module = $resource === 'proveedores' ? 'proveedores' : 'catalogos';
+        $parameter = config('catalogos.'.$resource.'.singular');
+        Route::apiResource($resource, $controller)->parameters([$resource => $parameter])->only(['index', 'show'])->middleware('permiso:'.$module.'.consultar')->where([$parameter => '[0-9]+']);
+        Route::apiResource($resource, $controller)->parameters([$resource => $parameter])->except(['index', 'show'])->middleware('permiso:'.$module.'.gestionar')->where([$parameter => '[0-9]+']);
+    }
+    Route::apiResource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])->only(['index', 'show'])->middleware('permiso:catalogos.consultar');
+    Route::apiResource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])->except(['index', 'show'])->middleware('permiso:catalogos.gestionar');
+    Route::get('inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar');
+});
