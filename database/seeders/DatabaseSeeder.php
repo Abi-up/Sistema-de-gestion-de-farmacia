@@ -9,7 +9,6 @@ use App\Models\Marca;
 use App\Models\Medicamento;
 use App\Models\Presentacion;
 use App\Models\Proveedor;
-use App\Models\Rol;
 use App\Models\User;
 use App\Services\InventarioService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -31,52 +30,22 @@ class DatabaseSeeder extends Seeder
         }
 
         DB::transaction(function (): void {
-            $this->call(RolesPermisosSeeder::class);
-            $administrator = $this->seedUsers();
+            $this->call([
+                RolesPermisosSeeder::class,
+                UsuariosPruebaSeeder::class,
+            ]);
+
+            $administrator = User::query()
+                ->where('usuario', 'demo_admin')
+                ->where('tipo_cuenta', User::TRABAJADOR)
+                ->first();
+
+            if (! $administrator instanceof User) {
+                throw new LogicException('No se pudo preparar el usuario de demostración.');
+            }
+
             $this->seedInventory($administrator);
         });
-    }
-
-    protected function seedUsers(): User
-    {
-        $administrator = null;
-
-        /** @var array<int, array{usuario: string, nombre: string, rol: string}> $accounts */
-        $accounts = [
-            ['usuario' => 'demo_admin', 'nombre' => 'Administrador', 'rol' => 'Administrador'],
-            ['usuario' => 'demo_inventario', 'nombre' => 'Inventario', 'rol' => 'Encargado de inventario'],
-            ['usuario' => 'demo_cajero', 'nombre' => 'Cajero', 'rol' => 'Cajero'],
-        ];
-
-        foreach ($accounts as $account) {
-            $email = $account['usuario'].'@vitalis.test';
-            $user = User::firstOrCreate(
-                ['usuario' => $account['usuario']],
-                User::factory()->raw([
-                    'nombre' => $account['nombre'],
-                    'apellidos' => 'Demostración',
-                    'correo' => $email,
-                    'telefono' => null,
-                ]),
-            );
-
-            if ($user->correo !== $email) {
-                throw new LogicException('Un identificador de demostración ya pertenece a otro usuario.');
-            }
-
-            $role = Rol::firstOrCreate(['nombre' => $account['rol']], ['activo' => true]);
-            $user->roles()->syncWithoutDetaching([$role->id]);
-
-            if ($account['usuario'] === 'demo_admin') {
-                $administrator = $user;
-            }
-        }
-
-        if (! $administrator instanceof User) {
-            throw new LogicException('No se pudo preparar el usuario de demostración.');
-        }
-
-        return $administrator;
     }
 
     protected function seedInventory(User $administrator): void
