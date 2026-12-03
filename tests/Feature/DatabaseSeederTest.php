@@ -20,7 +20,7 @@ class DatabaseSeederTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('usuarios', 3);
+        $this->assertDatabaseCount('usuarios', 4);
         $this->assertDatabaseCount('roles', 3);
         $this->assertDatabaseCount('usuario_rol', 3);
         $this->assertDatabaseCount('proveedores', 1);
@@ -57,7 +57,7 @@ class DatabaseSeederTest extends TestCase
 
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('usuarios', 3);
+        $this->assertDatabaseCount('usuarios', 4);
         $this->assertDatabaseCount('roles', 3);
         $this->assertDatabaseCount('usuario_rol', 3);
         $this->assertDatabaseCount('categorias', 1);
