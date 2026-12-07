@@ -5,6 +5,19 @@
             <a href="{{ route('gestion.'.$resource.'.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.'.$resource.'.*')) aria-current="page" @endif>{{ $title }}</a>
         @endforeach
     @endpermission
-    @permission('proveedores.consultar')<a href="{{ route('gestion.proveedores.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.proveedores.*')) aria-current="page" @endif>Proveedores</a>@endpermission
-    @permission('inventario.consultar')<a href="{{ route('gestion.inventario.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.inventario.*')) aria-current="page" @endif>Inventario centralizado</a>@endpermission
+    @permission('proveedores.consultar')
+        <a href="{{ route('gestion.proveedores.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.proveedores.*')) aria-current="page" @endif>Proveedores</a>
+    @endpermission
+    @permission('compras.consultar')
+        <a href="{{ route('gestion.compras.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.compras.*')) aria-current="page" @endif>Órdenes de compra</a>
+        <a href="{{ route('gestion.recepciones.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.recepciones.*')) aria-current="page" @endif>Recepciones</a>
+    @endpermission
+    @permission('inventario.consultar')
+        <a href="{{ route('gestion.inventario.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.inventario.index')) aria-current="page" @endif>Inventario centralizado</a>
+        <a href="{{ route('gestion.lotes.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.lotes.*')) aria-current="page" @endif>Lotes</a>
+        <a href="{{ route('gestion.inventario.movimientos') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.inventario.movimientos')) aria-current="page" @endif>Movimientos (Kardex)</a>
+        <a href="{{ route('gestion.inventario.ajustes') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.inventario.ajustes*')) aria-current="page" @endif>Ajustes de inventario</a>
+        <a href="{{ route('gestion.cuarentena.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.cuarentena.*')) aria-current="page" @endif>Cuarentena</a>
+        <a href="{{ route('gestion.caducidades.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.caducidades.*')) aria-current="page" @endif>Caducidades</a>
+    @endpermission
 </nav>
