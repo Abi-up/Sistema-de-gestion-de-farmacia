@@ -50,4 +50,10 @@ Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
     Route::get('lotes', [LoteController::class, 'index'])->middleware('permiso:inventario.consultar');
     Route::get('lotes/{lote}', [LoteController::class, 'show'])->whereNumber('lote')->middleware('permiso:inventario.consultar');
     Route::get('inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar');
+    Route::get('inventario/movimientos', [InventarioController::class, 'movimientos'])->middleware('permiso:inventario.consultar');
+    Route::get('inventario/ajustes', [InventarioController::class, 'ajustes'])->middleware('permiso:inventario.consultar');
+    Route::post('inventario/ajustes', [InventarioController::class, 'storeAjuste'])->middleware('permiso:inventario.gestionar');
+    Route::post('inventario/movimientos', [InventarioController::class, 'storeMovimiento'])->middleware('permiso:inventario.gestionar');
+    Route::get('inventario/medicamentos/{medicamento}/stock', [InventarioController::class, 'stockTotal'])->whereNumber('medicamento')->middleware('permiso:inventario.consultar');
+    Route::get('inventario/medicamentos/{medicamento}/fefo', [InventarioController::class, 'lotesFefo'])->whereNumber('medicamento')->middleware('permiso:inventario.consultar');
 });

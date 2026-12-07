@@ -67,6 +67,10 @@ Route::middleware('portal:TRABAJADOR')->group(function (): void {
         Route::get('/lotes', [LoteController::class, 'index'])->middleware('permiso:inventario.consultar')->name('lotes.index');
         Route::get('/lotes/{lote}', [LoteController::class, 'show'])->whereNumber('lote')->middleware('permiso:inventario.consultar')->name('lotes.show');
         Route::get('/inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar')->name('inventario.index');
+        Route::get('/inventario/movimientos', [InventarioController::class, 'movimientos'])->middleware('permiso:inventario.consultar')->name('inventario.movimientos');
+        Route::get('/inventario/ajustes', [InventarioController::class, 'ajustes'])->middleware('permiso:inventario.consultar')->name('inventario.ajustes');
+        Route::get('/inventario/ajustes/create', [InventarioController::class, 'createAjuste'])->middleware('permiso:inventario.gestionar')->name('inventario.ajustes.create');
+        Route::post('/inventario/ajustes', [InventarioController::class, 'storeAjuste'])->middleware('permiso:inventario.gestionar')->name('inventario.ajustes.store');
     });
     Route::view('/dashboard', 'dashboard')->middleware('permiso:dashboard.consultar')->name('dashboard');
     Route::post('/trabajadores/logout', [AccesoController::class, 'logout'])->name('trabajadores.logout');

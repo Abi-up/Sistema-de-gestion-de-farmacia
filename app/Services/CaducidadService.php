@@ -146,6 +146,40 @@ class CaducidadService
     }
 
     /**
+     * Fuente única de verdad para determinar el estado vigente de un lote
+     * según su condición administrativa (cuarentena), fecha de caducidad y stock.
+     */
+    public function determinarEstadoPorStock(
+        Lote $lote,
+        int $nuevaCantidad,
+        int $diasVentana = self::DIAS_VENTANA_DEFECTO
+    ): string {
+        if ($lote->estado === 'CUARENTENA') {
+            return 'CUARENTENA';
+        }
+
+        $fechaCaducidad = $lote->fecha_caducidad ? Carbon::parse($lote->fecha_caducidad)->startOfDay() : null;
+        $hoy = Carbon::today();
+        $estaVencidoPorFecha = $fechaCaducidad !== null && $fechaCaducidad->lessThanOrEqualTo($hoy);
+
+        if ($lote->estado === 'CADUCADO' || $estaVencidoPorFecha) {
+            return 'CADUCADO';
+        }
+
+        if ($nuevaCantidad <= 0) {
+            return 'AGOTADO';
+        }
+
+        $diasParaCaducar = $fechaCaducidad !== null ? (int) $hoy->diffInDays($fechaCaducidad, false) : 999;
+
+        if ($diasParaCaducar <= $diasVentana && $diasParaCaducar >= 0) {
+            return 'POR_CADUCAR';
+        }
+
+        return 'DISPONIBLE';
+    }
+
+    /**
      * Sincroniza los estados almacenados de los lotes según su fecha real.
      * Regla estricta: No modifica existencias y jamás altera lotes en CUARENTENA.
      *

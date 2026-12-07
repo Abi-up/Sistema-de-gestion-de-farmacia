@@ -33,6 +33,13 @@ class InventarioService
      */
     public const DIAS_POR_CADUCAR = 30;
 
+    protected CaducidadService $caducidadService;
+
+    public function __construct(?CaducidadService $caducidadService = null)
+    {
+        $this->caducidadService = $caducidadService ?? new CaducidadService();
+    }
+
     /**
      * Registra un movimiento de inventario afectando atómicamente el lote y su kardex.
      *
@@ -78,7 +85,22 @@ class InventarioService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($tipoMovimiento === 'ENTRADA' && $detalleRecepcionId !== null) {
+                $movimientoDuplicado = MovimientoInventario::where('lote_id', $loteBloqueado->id)
+                    ->where('detalle_recepcion_id', $detalleRecepcionId)
+                    ->where('tipo_movimiento', 'ENTRADA')
+                    ->exists();
+
+                if ($movimientoDuplicado) {
+                    throw new MovimientoInvalidoException(
+                        "Ya existe un movimiento de ENTRADA registrado para el lote '{$loteBloqueado->numero_lote}' y la recepción #{$detalleRecepcionId}."
+                    );
+                }
+            }
+
             $this->validarAptitudLoteParaMovimiento($loteBloqueado, $tipoMovimiento, $cantidad);
+
+            $existenciaAnterior = (int) $loteBloqueado->cantidad_disponible;
 
             [$nuevaCantidad, $movimientoCantidad] = $this->calcularExistencias(
                 $loteBloqueado,
@@ -93,12 +115,78 @@ class InventarioService
                 'usuario_id' => $usuario->id,
                 'tipo_movimiento' => $tipoMovimiento,
                 'cantidad' => $movimientoCantidad,
+                'existencia_anterior' => $existenciaAnterior,
+                'existencia_posterior' => $nuevaCantidad,
                 'fecha_hora' => Carbon::now(),
                 'motivo' => $motivo,
                 'detalle_recepcion_id' => $detalleRecepcionId,
                 'detalle_venta_id' => $detalleVentaId,
                 'detalle_devolucion_id' => $detalleDevolucionId,
             ]);
+        });
+    }
+
+    /**
+     * Registra un ajuste manual autorizado de existencias con justificación obligatoria y auditoría.
+     *
+     * @throws MovimientoInvalidoException
+     * @throws LoteNoAptoException
+     * @throws StockInsuficienteException
+     */
+    public function registrarAjusteManual(
+        Lote|int $lote,
+        User|int $usuario,
+        string $tipoAjuste,
+        int $cantidadAbsoluta,
+        string $motivo
+    ): MovimientoInventario {
+        $tipoNormalizado = strtoupper(trim($tipoAjuste));
+        if (! in_array($tipoNormalizado, ['ENTRADA', 'SALIDA'], true)) {
+            throw new MovimientoInvalidoException("Tipo de ajuste inválido: '{$tipoAjuste}'. Use ENTRADA o SALIDA.");
+        }
+
+        if ($cantidadAbsoluta <= 0) {
+            throw new MovimientoInvalidoException('La cantidad del ajuste debe ser mayor a cero.');
+        }
+
+        $motivoLimpio = trim($motivo);
+        if (mb_strlen($motivoLimpio) < 5) {
+            throw new MovimientoInvalidoException('Debe especificar una justificación detallada (al menos 5 caracteres) para el ajuste.');
+        }
+
+        $usuarioModel = $usuario instanceof User ? $usuario : User::findOrFail($usuario);
+        if ($usuarioModel->estado !== 'ACTIVO') {
+            throw new MovimientoInvalidoException("El usuario '{$usuarioModel->usuario}' no está activo para registrar ajustes.");
+        }
+
+        $loteModel = $lote instanceof Lote ? $lote : Lote::findOrFail($lote);
+        $delta = $tipoNormalizado === 'ENTRADA' ? $cantidadAbsoluta : -$cantidadAbsoluta;
+        $etiquetaMotivo = "Ajuste manual ({$tipoNormalizado}): {$motivoLimpio}";
+
+        return DB::transaction(function () use ($loteModel, $usuarioModel, $delta, $etiquetaMotivo, $tipoNormalizado): MovimientoInventario {
+            $movimiento = $this->registrarMovimiento(
+                $loteModel,
+                $usuarioModel,
+                'AJUSTE',
+                $delta,
+                $etiquetaMotivo
+            );
+
+            app(BitacoraService::class)->registrar(
+                $usuarioModel->id,
+                'INVENTARIO',
+                'AJUSTE_MANUAL',
+                "Ajuste {$tipoNormalizado} sobre lote {$loteModel->numero_lote}.",
+                [
+                    'lote_id' => $loteModel->id,
+                    'movimiento_id' => $movimiento->id,
+                    'cantidad' => $movimiento->cantidad,
+                    'existencia_anterior' => $movimiento->existencia_anterior,
+                    'existencia_posterior' => $movimiento->existencia_posterior,
+                ]
+            );
+
+            return $movimiento;
         });
     }
 
@@ -114,9 +202,7 @@ class InventarioService
 
         return (int) Lote::query()
             ->where('medicamento_id', $medicamentoId)
-            ->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])
-            ->where('fecha_caducidad', '>', Carbon::today())
-            ->where('cantidad_disponible', '>', 0)
+            ->vendibles()
             ->sum('cantidad_disponible');
     }
 
@@ -131,9 +217,7 @@ class InventarioService
     {
         $lotes = Lote::query()
             ->where('medicamento_id', $medicamentoId)
-            ->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])
-            ->where('fecha_caducidad', '>', Carbon::today())
-            ->where('cantidad_disponible', '>', 0)
+            ->vendibles()
             ->orderBy('fecha_caducidad', 'asc')
             ->orderBy('id', 'asc')
             ->get();
@@ -153,17 +237,13 @@ class InventarioService
     /**
      * Valida que el tipo de movimiento y la cantidad cumplan las reglas básicas.
      *
-     * @param string $tipoMovimiento
-     * @param int $cantidad
-     * @return void
-     *
      * @throws MovimientoInvalidoException
      */
     protected function validarTipoYCantidad(string $tipoMovimiento, int $cantidad): void
     {
-        if (!in_array($tipoMovimiento, self::TIPOS_PERMITIDOS, true)) {
+        if (! in_array($tipoMovimiento, self::TIPOS_PERMITIDOS, true)) {
             throw new MovimientoInvalidoException(
-                "Tipo de movimiento no permitido: '{$tipoMovimiento}'. Valores permitidos: " . implode(', ', self::TIPOS_PERMITIDOS)
+                "Tipo de movimiento no permitido: '{$tipoMovimiento}'. Valores permitidos: ".implode(', ', self::TIPOS_PERMITIDOS)
             );
         }
 
@@ -181,12 +261,6 @@ class InventarioService
     /**
      * Valida que las claves foráneas de origen concuerden con el tipo de movimiento.
      *
-     * @param string $tipoMovimiento
-     * @param int|null $detalleRecepcionId
-     * @param int|null $detalleVentaId
-     * @param int|null $detalleDevolucionId
-     * @return void
-     *
      * @throws MovimientoInvalidoException
      */
     protected function validarReferencias(
@@ -201,7 +275,7 @@ class InventarioService
                     "La referencia 'detalle_recepcion_id' solo está permitida para movimientos de tipo ENTRADA o AJUSTE."
                 );
             }
-            if (!DetalleRecepcion::where('id', $detalleRecepcionId)->exists()) {
+            if (! DetalleRecepcion::where('id', $detalleRecepcionId)->exists()) {
                 throw new MovimientoInvalidoException("El detalle de recepción con ID {$detalleRecepcionId} no existe en la base de datos.");
             }
         }
@@ -212,7 +286,7 @@ class InventarioService
                     "La referencia 'detalle_venta_id' solo está permitida para movimientos de tipo SALIDA."
                 );
             }
-            if (!DetalleVenta::where('id', $detalleVentaId)->exists()) {
+            if (! DetalleVenta::where('id', $detalleVentaId)->exists()) {
                 throw new MovimientoInvalidoException("El detalle de venta con ID {$detalleVentaId} no existe en la base de datos.");
             }
         }
@@ -223,7 +297,7 @@ class InventarioService
                     "La referencia 'detalle_devolucion_id' solo está permitida para movimientos de tipo DEVOLUCION."
                 );
             }
-            if (!DetalleDevolucion::where('id', $detalleDevolucionId)->exists()) {
+            if (! DetalleDevolucion::where('id', $detalleDevolucionId)->exists()) {
                 throw new MovimientoInvalidoException("El detalle de devolución con ID {$detalleDevolucionId} no existe en la base de datos.");
             }
         }
@@ -231,11 +305,6 @@ class InventarioService
 
     /**
      * Verifica la aptitud del lote según su caducidad y estado para el tipo de movimiento.
-     *
-     * @param Lote $lote
-     * @param string $tipoMovimiento
-     * @param int $cantidad
-     * @return void
      *
      * @throws LoteNoAptoException
      */
@@ -260,7 +329,7 @@ class InventarioService
             }
             if ($tipoMovimiento === 'AJUSTE' && $cantidad > 0) {
                 throw new LoteNoAptoException(
-                    "No se pueden ingresar existencias por AJUSTE a un lote en CUARENTENA."
+                    'No se pueden ingresar existencias por AJUSTE a un lote en CUARENTENA.'
                 );
             }
         }
@@ -283,7 +352,7 @@ class InventarioService
             }
             if ($tipoMovimiento === 'AJUSTE' && $cantidad > 0) {
                 throw new LoteNoAptoException(
-                    "No se pueden ingresar existencias positivas por AJUSTE a un lote CADUCADO."
+                    'No se pueden ingresar existencias positivas por AJUSTE a un lote CADUCADO.'
                 );
             }
         }
@@ -292,9 +361,6 @@ class InventarioService
     /**
      * Calcula la nueva cantidad de existencias y la cantidad a registrar en el movimiento.
      *
-     * @param Lote $lote
-     * @param string $tipoMovimiento
-     * @param int $cantidad
      * @return array{0: int, 1: int} [nuevaCantidadDisponible, cantidadMovimiento]
      *
      * @throws StockInsuficienteException
@@ -338,35 +404,16 @@ class InventarioService
     }
 
     /**
-     * Actualiza la cantidad disponible y el estado del lote garantizando coherencia.
-     *
-     * @param Lote $lote
-     * @param int $nuevaCantidad
-     * @return void
+     * Actualiza la cantidad disponible y el estado del lote usando CaducidadService como fuente única de verdad.
      */
     protected function actualizarLote(Lote $lote, int $nuevaCantidad): void
     {
         $lote->cantidad_disponible = $nuevaCantidad;
-
-        $fechaCaducidad = $lote->fecha_caducidad ? Carbon::parse($lote->fecha_caducidad)->startOfDay() : null;
-        $hoy = Carbon::today();
-        $estaVencidoPorFecha = $fechaCaducidad !== null && $fechaCaducidad->lessThanOrEqualTo($hoy);
-
-        if ($lote->estado === 'CUARENTENA') {
-            // Se respeta la condición de cuarentena sin alterar el estado administrativo
-        } elseif ($lote->estado === 'CADUCADO' || $estaVencidoPorFecha) {
-            $lote->estado = 'CADUCADO';
-        } elseif ($nuevaCantidad === 0) {
-            $lote->estado = 'AGOTADO';
-        } else {
-            // Cantidad positiva y no caducado
-            $diasParaCaducar = $fechaCaducidad !== null ? (int) $hoy->diffInDays($fechaCaducidad, false) : 999;
-            if ($diasParaCaducar <= self::DIAS_POR_CADUCAR && $diasParaCaducar >= 0) {
-                $lote->estado = 'POR_CADUCAR';
-            } else {
-                $lote->estado = 'DISPONIBLE';
-            }
-        }
+        $lote->estado = $this->caducidadService->determinarEstadoPorStock(
+            $lote,
+            $nuevaCantidad,
+            self::DIAS_POR_CADUCAR
+        );
 
         $lote->save();
     }
