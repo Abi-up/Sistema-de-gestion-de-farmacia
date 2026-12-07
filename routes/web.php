@@ -46,6 +46,10 @@ Route::middleware('portal:TRABAJADOR')->group(function (): void {
                 ->middleware('permiso:'.$definition['permission'].'.consultar')
                 ->where([$definition['singular'] => '[0-9]+']);
         }
+        Route::patch('proveedores/{proveedor}/activar', [\App\Http\Controllers\ProveedorController::class, 'activar'])
+            ->middleware('permiso:proveedores.gestionar')
+            ->whereNumber('proveedor')
+            ->name('proveedores.activar');
         Route::resource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])
             ->middleware('permiso:catalogos.consultar');
         Route::get('/inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar')->name('inventario.index');

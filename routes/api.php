@@ -28,6 +28,12 @@ Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
         Route::apiResource($resource, $controller)->parameters([$resource => $parameter])->only(['index', 'show'])->middleware('permiso:'.$module.'.consultar')->where([$parameter => '[0-9]+']);
         Route::apiResource($resource, $controller)->parameters([$resource => $parameter])->except(['index', 'show'])->middleware('permiso:'.$module.'.gestionar')->where([$parameter => '[0-9]+']);
     }
+    Route::get('proveedores/{proveedor}/compras', [ProveedorController::class, 'historialCompras'])
+        ->middleware('permiso:proveedores.consultar')
+        ->whereNumber('proveedor');
+    Route::patch('proveedores/{proveedor}/activar', [ProveedorController::class, 'activar'])
+        ->middleware('permiso:proveedores.gestionar')
+        ->whereNumber('proveedor');
     Route::apiResource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])->only(['index', 'show'])->middleware('permiso:catalogos.consultar');
     Route::apiResource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])->except(['index', 'show'])->middleware('permiso:catalogos.gestionar');
     Route::get('inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar');

@@ -9,8 +9,27 @@ class ActualizarProveedorRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('nombre'))) {
-            $this->merge(['nombre' => trim($this->input('nombre'))]);
+        $normalized = [];
+
+        foreach (['nombre', 'direccion', 'telefono'] as $field) {
+            if (is_string($this->input($field))) {
+                $trimmed = trim($this->input($field));
+                $normalized[$field] = $trimmed === '' && $field !== 'nombre' ? null : $trimmed;
+            }
+        }
+
+        if ($this->has('rfc') && is_string($this->input('rfc'))) {
+            $rfc = strtoupper(trim($this->input('rfc')));
+            $normalized['rfc'] = $rfc === '' ? null : $rfc;
+        }
+
+        if ($this->has('correo') && is_string($this->input('correo'))) {
+            $correo = mb_strtolower(trim($this->input('correo')));
+            $normalized['correo'] = $correo === '' ? null : $correo;
+        }
+
+        if ($normalized !== []) {
+            $this->merge($normalized);
         }
     }
 
