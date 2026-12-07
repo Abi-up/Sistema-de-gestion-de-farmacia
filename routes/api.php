@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\CaducidadController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CompraController;
+use App\Http\Controllers\CuarentenaController;
 use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\LoteController;
 use App\Http\Controllers\MarcaController;
@@ -56,4 +58,12 @@ Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
     Route::post('inventario/movimientos', [InventarioController::class, 'storeMovimiento'])->middleware('permiso:inventario.gestionar');
     Route::get('inventario/medicamentos/{medicamento}/stock', [InventarioController::class, 'stockTotal'])->whereNumber('medicamento')->middleware('permiso:inventario.consultar');
     Route::get('inventario/medicamentos/{medicamento}/fefo', [InventarioController::class, 'lotesFefo'])->whereNumber('medicamento')->middleware('permiso:inventario.consultar');
+    Route::get('cuarentena', [CuarentenaController::class, 'index'])->middleware('permiso:inventario.consultar');
+    Route::post('cuarentena', [CuarentenaController::class, 'store'])->middleware('permiso:inventario.gestionar');
+    Route::post('cuarentena/{lote}/liberar', [CuarentenaController::class, 'liberar'])->whereNumber('lote')->middleware('permiso:inventario.gestionar');
+    Route::post('cuarentena/{lote}/rechazar', [CuarentenaController::class, 'rechazar'])->whereNumber('lote')->middleware('permiso:inventario.gestionar');
+    Route::get('caducidades/caducados', [CaducidadController::class, 'caducados'])->middleware('permiso:inventario.consultar');
+    Route::get('caducidades/por-caducar', [CaducidadController::class, 'porCaducar'])->middleware('permiso:inventario.consultar');
+    Route::get('caducidades/resumen', [CaducidadController::class, 'resumen'])->middleware('permiso:inventario.consultar');
+    Route::post('caducidades/sincronizar', [CaducidadController::class, 'sincronizar'])->middleware('permiso:inventario.gestionar');
 });

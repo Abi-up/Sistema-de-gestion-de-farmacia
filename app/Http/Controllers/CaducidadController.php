@@ -2,15 +2,64 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Medicamento;
+use App\Services\BitacoraService;
 use App\Services\CaducidadService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\View\View;
 
-class CaducidadController extends Controller
+class CaducidadController extends Controller implements HasMiddleware
 {
+    /** @return array<int, Middleware|string> */
+    public static function middleware(): array
+    {
+        return [
+            'portal:TRABAJADOR',
+            new Middleware('permiso:inventario.consultar', only: ['index', 'caducados', 'porCaducar', 'resumen']),
+            new Middleware('permiso:inventario.gestionar', only: ['sincronizar']),
+        ];
+    }
+
     public function __construct(
         protected CaducidadService $caducidadService
     ) {
+    }
+
+    /**
+     * Panel web de control de caducidades con filtros, resumen y alertas visuales.
+     */
+    public function index(Request $request): View
+    {
+        $filters = $request->validate([
+            'dias' => ['nullable', 'integer', 'min:1', 'max:365'],
+            'medicamento_id' => ['nullable', 'integer', 'exists:medicamentos,id'],
+            'tipo' => ['nullable', 'in:todos,por_caducar,caducados'],
+        ]);
+
+        $dias = (int) ($filters['dias'] ?? CaducidadService::DIAS_VENTANA_DEFECTO);
+        $medicamentoId = isset($filters['medicamento_id']) ? (int) $filters['medicamento_id'] : null;
+        $tipo = $filters['tipo'] ?? 'todos';
+
+        $resumen = $this->caducidadService->obtenerResumenLotes();
+        $lotesPorCaducar = $tipo === 'caducados'
+            ? collect()
+            : $this->caducidadService->obtenerLotesPorCaducar($dias, $medicamentoId);
+        $lotesCaducados = $tipo === 'por_caducar'
+            ? collect()
+            : $this->caducidadService->obtenerLotesCaducados($medicamentoId);
+
+        return view('caducidades.index', [
+            'resumen' => $resumen,
+            'lotesPorCaducar' => $lotesPorCaducar,
+            'lotesCaducados' => $lotesCaducados,
+            'dias' => $dias,
+            'tipo' => $tipo,
+            'medicamentos' => Medicamento::orderBy('nombre')->get(['id', 'nombre']),
+        ]);
     }
 
     /**
@@ -50,14 +99,32 @@ class CaducidadController extends Controller
     /**
      * Sincroniza los estados administrativos de los lotes sin tocar existencias.
      */
-    public function sincronizar(Request $request): JsonResponse
+    public function sincronizar(Request $request): JsonResponse|RedirectResponse
     {
-        $dias = (int) $request->input('dias', CaducidadService::DIAS_VENTANA_DEFECTO);
+        $data = $request->validate([
+            'dias' => ['nullable', 'integer', 'min:1', 'max:365'],
+        ]);
+
+        $dias = (int) ($data['dias'] ?? CaducidadService::DIAS_VENTANA_DEFECTO);
         $resultado = $this->caducidadService->sincronizarEstadosCaducidad($dias);
 
-        return response()->json([
-            'message' => 'Estados de caducidad sincronizados exitosamente.',
-            'resultado' => $resultado,
-        ]);
+        app(BitacoraService::class)->registrar(
+            $request->user(),
+            'CADUCIDADES',
+            'SINCRONIZAR_ESTADOS',
+            'Sincronización de estados de caducidad ejecutada.',
+            $resultado + ['dias_ventana' => $dias]
+        );
+
+        $message = "Estados sincronizados: {$resultado['actualizados_a_caducado']} lote(s) a CADUCADO y {$resultado['actualizados_a_por_caducar']} a POR_CADUCAR.";
+
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'resultado' => $resultado,
+            ]);
+        }
+
+        return redirect()->route('gestion.caducidades.index', ['dias' => $dias])->with('status', $message);
     }
 }
