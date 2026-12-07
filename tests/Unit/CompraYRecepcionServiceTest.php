@@ -302,4 +302,160 @@ class CompraYRecepcionServiceTest extends TestCase
             ],
         ]);
     }
+
+    public function test_rechaza_proveedor_inactivo_y_medicamentos_duplicados_al_crear_compra(): void
+    {
+        $this->proveedor->update(['activo' => false]);
+
+        try {
+            $this->compraService->crearOrdenCompra($this->proveedor, $this->usuario, [
+                [
+                    'medicamento_id' => $this->medicamentoA->id,
+                    'cantidad_solicitada' => 10,
+                    'precio_unitario' => 12.00,
+                ],
+            ]);
+            $this->fail('Se esperaba rechazo por proveedor inactivo');
+        } catch (CompraException $e) {
+            $this->assertStringContainsString('inactivo', $e->getMessage());
+        }
+
+        $this->proveedor->update(['activo' => true]);
+
+        $this->expectException(CompraException::class);
+        $this->expectExceptionMessageMatches('/duplicado/');
+
+        $this->compraService->crearOrdenCompra($this->proveedor, $this->usuario, [
+            [
+                'medicamento_id' => $this->medicamentoA->id,
+                'cantidad_solicitada' => 5,
+                'precio_unitario' => 10.00,
+            ],
+            [
+                'medicamento_id' => $this->medicamentoA->id,
+                'cantidad_solicitada' => 8,
+                'precio_unitario' => 10.00,
+            ],
+        ]);
+    }
+
+    public function test_recepcion_fallida_revierte_toda_la_transaccion_sin_alterar_lotes_ni_movimientos(): void
+    {
+        $compra = $this->compraService->crearOrdenCompra($this->proveedor, $this->usuario, [
+            [
+                'medicamento_id' => $this->medicamentoA->id,
+                'cantidad_solicitada' => 10,
+                'precio_unitario' => 15.00,
+            ],
+            [
+                'medicamento_id' => $this->medicamentoB->id,
+                'cantidad_solicitada' => 10,
+                'precio_unitario' => 20.00,
+            ],
+        ]);
+
+        $detalles = $compra->detalles;
+
+        try {
+            $this->recepcionService->registrarRecepcion($compra, $this->usuario, [
+                [
+                    'detalle_compra_id' => $detalles[0]->id,
+                    'cantidad_recibida' => 5,
+                    'numero_lote' => 'LOT-ROLLBACK-OK',
+                    'fecha_caducidad' => Carbon::now()->addYear()->toDateString(),
+                ],
+                [
+                    'detalle_compra_id' => $detalles[1]->id,
+                    'cantidad_recibida' => 5,
+                    'numero_lote' => 'LOT-ROLLBACK-BAD',
+                    'fecha_caducidad' => Carbon::now()->subDay()->toDateString(),
+                ],
+            ]);
+            $this->fail('Se esperaba excepción por segunda partida caducada');
+        } catch (CompraException) {
+        }
+
+        $this->assertSame('PENDIENTE', $compra->fresh()->estado);
+        $this->assertSame(0, Recepcion::count());
+        $this->assertSame(0, Lote::count());
+        $this->assertSame(0, MovimientoInventario::count());
+        $this->assertSame(10, $this->compraService->obtenerCantidadPendientePorDetalle($detalles[0]));
+        $this->assertSame(10, $this->compraService->obtenerCantidadPendientePorDetalle($detalles[1]));
+    }
+
+    public function test_recepcion_duplicada_por_token_y_mezcla_de_caducidades_son_rechazadas(): void
+    {
+        $compra = $this->compraService->crearOrdenCompra($this->proveedor, $this->usuario, [
+            [
+                'medicamento_id' => $this->medicamentoA->id,
+                'cantidad_solicitada' => 30,
+                'precio_unitario' => 18.00,
+            ],
+        ]);
+
+        $detalle = $compra->detalles->first();
+        $caducidad = Carbon::now()->addMonths(8)->toDateString();
+
+        $recepcion = $this->recepcionService->registrarRecepcion(
+            $compra,
+            $this->usuario,
+            [
+                [
+                    'detalle_compra_id' => $detalle->id,
+                    'cantidad_recibida' => 10,
+                    'numero_lote' => 'LOT-TRZ-001',
+                    'fecha_caducidad' => $caducidad,
+                ],
+            ],
+            'Entrega inicial',
+            'RECIBIDO',
+            'token-unico-123'
+        );
+
+        $lote = Lote::where('numero_lote', 'LOT-TRZ-001')->firstOrFail();
+        $this->assertEquals(18.00, (float) $lote->costo_adquisicion);
+        $this->assertNotNull($lote->fecha_recepcion);
+        $this->assertNotNull($recepcion->folio);
+
+        $mov = MovimientoInventario::where('lote_id', $lote->id)->firstOrFail();
+        $this->assertSame(0, $mov->existencia_anterior);
+        $this->assertSame(10, $mov->existencia_posterior);
+
+        try {
+            $this->recepcionService->registrarRecepcion(
+                $compra,
+                $this->usuario,
+                [
+                    [
+                        'detalle_compra_id' => $detalle->id,
+                        'cantidad_recibida' => 5,
+                        'numero_lote' => 'LOT-TRZ-002',
+                        'fecha_caducidad' => $caducidad,
+                    ],
+                ],
+                'Reintento duplicado',
+                'RECIBIDO',
+                'token-unico-123'
+            );
+            $this->fail('Se esperaba rechazo por token duplicado');
+        } catch (CompraException $e) {
+            $this->assertStringContainsString('procesada previamente', $e->getMessage());
+        }
+
+        $this->expectException(CompraException::class);
+        $this->expectExceptionMessageMatches('/caducidades distintas/');
+
+        $this->recepcionService->registrarRecepcion(
+            $compra,
+            $this->usuario,
+            [
+                [
+                    'detalle_compra_id' => $detalle->id,
+                    'cantidad_recibida' => 5,
+                    'numero_lote' => 'LOT-TRZ-001',
+                    'fecha_caducidad' => Carbon::now()->addMonths(14)->toDateString(),
+                ],
+            ]
+        );
+    }
 }
