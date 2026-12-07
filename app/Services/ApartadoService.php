@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Exceptions\ApartadoException;
 use App\Models\Apartado;
 use App\Models\ApartadoEstadoHistorial;
-use App\Models\DetalleApartado;
 use App\Models\Medicamento;
 use App\Models\User;
 use Carbon\Carbon;
@@ -23,7 +22,7 @@ class ApartadoService
     }
 
     /**
-     * Crea un apartado de medicamentos para un cliente autenticado y activo,
+     * Crea un apartado de medicamentos en estado PENDIENTE para un cliente autenticado y activo,
      * bloqueando filas clave para evitar sobreapartados por concurrencia.
      * No descuenta existencias físicas.
      *
@@ -50,7 +49,6 @@ class ApartadoService
         $tokenLimpio = $tokenOperacion !== null && trim($tokenOperacion) !== '' ? trim($tokenOperacion) : null;
         $obsLimpias = $observaciones !== null && trim($observaciones) !== '' ? trim($observaciones) : null;
 
-        // Validación estructural previa (sin confiar en precios o totales del navegador)
         $partidasNormalizadas = [];
         $medicamentoIds = [];
         $maxUnidadesMed = config('apartados.max_unidades_por_medicamento');
@@ -120,7 +118,7 @@ class ApartadoService
             $ahora = Carbon::now();
             $maxActivos = max(1, (int) config('apartados.max_activos_por_cliente', 3));
             $activosCliente = Apartado::where('cliente_id', $clienteBloqueado->id)
-                ->where('estado', Apartado::ESTADO_VIGENTE)
+                ->whereIn('estado', Apartado::ESTADOS_COMPROMETIDOS)
                 ->where('fecha_vencimiento', '>', $ahora)
                 ->lockForUpdate()
                 ->count();
@@ -131,7 +129,6 @@ class ApartadoService
                 );
             }
 
-            // Bloqueo en orden ascendente de IDs para serializar concurrencia y evitar deadlocks en InnoDB
             $medicamentos = Medicamento::with(['categoria', 'marca', 'laboratorio', 'presentacion'])
                 ->whereIn('id', $medicamentoIds)
                 ->orderBy('id')
@@ -183,7 +180,7 @@ class ApartadoService
             $apartado = Apartado::create([
                 'folio' => $this->generarFolioApartado($ahora),
                 'cliente_id' => $clienteBloqueado->id,
-                'estado' => Apartado::ESTADO_VIGENTE,
+                'estado' => Apartado::ESTADO_PENDIENTE,
                 'fecha_apartado' => $ahora,
                 'fecha_vencimiento' => $ahora->copy()->addHours($duracionHoras),
                 'observaciones' => $obsLimpias,
@@ -200,7 +197,7 @@ class ApartadoService
                 'apartado_id' => $apartado->id,
                 'usuario_id' => $clienteBloqueado->id,
                 'estado_anterior' => 'NUEVO',
-                'estado_nuevo' => Apartado::ESTADO_VIGENTE,
+                'estado_nuevo' => Apartado::ESTADO_PENDIENTE,
                 'accion' => 'CREACION',
                 'motivo' => 'Apartado generado por el cliente',
                 'observaciones' => $obsLimpias,
@@ -225,8 +222,174 @@ class ApartadoService
     }
 
     /**
-     * Cancela un apartado vigente (por su cliente propietario o por un trabajador autorizado)
-     * liberando inmediatamente las unidades comprometidas.
+     * Inicia la preparación de un apartado PENDIENTE (o legado VIGENTE).
+     * Mantiene las unidades comprometidas y NO descuenta inventario físico.
+     *
+     * @throws ApartadoException
+     */
+    public function iniciarPreparacion(
+        Apartado|int $apartado,
+        User|int $trabajador,
+        ?string $observaciones = null
+    ): Apartado {
+        $apartadoId = $apartado instanceof Apartado ? $apartado->id : $apartado;
+        $trabajadorModel = $trabajador instanceof User ? $trabajador : User::findOrFail($trabajador);
+
+        if ($trabajadorModel->tipo_cuenta !== User::TRABAJADOR || $trabajadorModel->estado !== 'ACTIVO') {
+            throw new ApartadoException('Solo un trabajador activo puede iniciar la preparación de apartados.');
+        }
+
+        if (! $trabajadorModel->hasPermission('apartados.preparar')) {
+            throw new ApartadoException('No tienes permiso para preparar apartados.');
+        }
+
+        $obsLimpias = $observaciones !== null && trim($observaciones) !== '' ? trim($observaciones) : null;
+
+        return DB::transaction(function () use ($apartadoId, $trabajadorModel, $obsLimpias): Apartado {
+            /** @var Apartado $apartadoBloqueado */
+            $apartadoBloqueado = Apartado::where('id', $apartadoId)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($apartadoBloqueado->estado, [Apartado::ESTADO_PENDIENTE, Apartado::ESTADO_VIGENTE], true)) {
+                throw new ApartadoException(
+                    "No se puede iniciar la preparación del apartado {$apartadoBloqueado->folio} porque su estado actual es {$apartadoBloqueado->estado}."
+                );
+            }
+
+            if ($apartadoBloqueado->fecha_vencimiento !== null && $apartadoBloqueado->fecha_vencimiento->lessThanOrEqualTo(Carbon::now())) {
+                throw new ApartadoException(
+                    "El apartado {$apartadoBloqueado->folio} ha vencido y no puede iniciar preparación."
+                );
+            }
+
+            $estadoAnterior = $apartadoBloqueado->estado;
+            $ahora = Carbon::now();
+
+            $apartadoBloqueado->estado = Apartado::ESTADO_EN_PREPARACION;
+            $apartadoBloqueado->preparacion_usuario_id = $trabajadorModel->id;
+            $apartadoBloqueado->fecha_inicio_preparacion = $ahora;
+            $apartadoBloqueado->usuario_gestion_id = $trabajadorModel->id;
+            $apartadoBloqueado->save();
+
+            ApartadoEstadoHistorial::create([
+                'apartado_id' => $apartadoBloqueado->id,
+                'usuario_id' => $trabajadorModel->id,
+                'estado_anterior' => $estadoAnterior,
+                'estado_nuevo' => Apartado::ESTADO_EN_PREPARACION,
+                'accion' => 'INICIO_PREPARACION',
+                'motivo' => 'Inicio de preparación operativa en farmacia',
+                'observaciones' => $obsLimpias,
+                'fecha_hora' => $ahora,
+            ]);
+
+            app(BitacoraService::class)->registrar(
+                $trabajadorModel->id,
+                'APARTADOS',
+                'INICIAR_PREPARACION',
+                "Preparación iniciada para apartado {$apartadoBloqueado->folio}.",
+                [
+                    'apartado_id' => $apartadoBloqueado->id,
+                    'folio' => $apartadoBloqueado->folio,
+                    'estado_anterior' => $estadoAnterior,
+                ]
+            );
+
+            return $apartadoBloqueado->fresh([
+                'cliente',
+                'usuarioGestion',
+                'preparacionUsuario',
+                'listoUsuario',
+                'cancelacionUsuario',
+                'detalles.medicamento.presentacion',
+                'estadoHistoriales.usuario',
+            ]);
+        });
+    }
+
+    /**
+     * Marca un apartado EN_PREPARACION como LISTO_PARA_RECOGER.
+     * Mantiene las unidades comprometidas, NO genera venta ni descuenta inventario físico.
+     *
+     * @throws ApartadoException
+     */
+    public function marcarListoParaRecoger(
+        Apartado|int $apartado,
+        User|int $trabajador,
+        ?string $observaciones = null
+    ): Apartado {
+        $apartadoId = $apartado instanceof Apartado ? $apartado->id : $apartado;
+        $trabajadorModel = $trabajador instanceof User ? $trabajador : User::findOrFail($trabajador);
+
+        if ($trabajadorModel->tipo_cuenta !== User::TRABAJADOR || $trabajadorModel->estado !== 'ACTIVO') {
+            throw new ApartadoException('Solo un trabajador activo puede marcar apartados como listos para recoger.');
+        }
+
+        if (! $trabajadorModel->hasPermission('apartados.preparar')) {
+            throw new ApartadoException('No tienes permiso para finalizar la preparación de apartados.');
+        }
+
+        $obsLimpias = $observaciones !== null && trim($observaciones) !== '' ? trim($observaciones) : null;
+
+        return DB::transaction(function () use ($apartadoId, $trabajadorModel, $obsLimpias): Apartado {
+            /** @var Apartado $apartadoBloqueado */
+            $apartadoBloqueado = Apartado::where('id', $apartadoId)->lockForUpdate()->firstOrFail();
+
+            if ($apartadoBloqueado->estado !== Apartado::ESTADO_EN_PREPARACION) {
+                throw new ApartadoException(
+                    "El apartado {$apartadoBloqueado->folio} debe estar EN_PREPARACION para marcarse como LISTO_PARA_RECOGER (estado actual: {$apartadoBloqueado->estado})."
+                );
+            }
+
+            if ($apartadoBloqueado->fecha_vencimiento !== null && $apartadoBloqueado->fecha_vencimiento->lessThanOrEqualTo(Carbon::now())) {
+                throw new ApartadoException(
+                    "El apartado {$apartadoBloqueado->folio} ha vencido y no puede marcarse como listo para recoger."
+                );
+            }
+
+            $ahora = Carbon::now();
+
+            $apartadoBloqueado->estado = Apartado::ESTADO_LISTO_PARA_RECOGER;
+            $apartadoBloqueado->listo_usuario_id = $trabajadorModel->id;
+            $apartadoBloqueado->fecha_listo = $ahora;
+            $apartadoBloqueado->usuario_gestion_id = $trabajadorModel->id;
+            $apartadoBloqueado->save();
+
+            ApartadoEstadoHistorial::create([
+                'apartado_id' => $apartadoBloqueado->id,
+                'usuario_id' => $trabajadorModel->id,
+                'estado_anterior' => Apartado::ESTADO_EN_PREPARACION,
+                'estado_nuevo' => Apartado::ESTADO_LISTO_PARA_RECOGER,
+                'accion' => 'LISTO_PARA_RECOGER',
+                'motivo' => 'Preparación completada y lista para entrega en mostrador',
+                'observaciones' => $obsLimpias,
+                'fecha_hora' => $ahora,
+            ]);
+
+            app(BitacoraService::class)->registrar(
+                $trabajadorModel->id,
+                'APARTADOS',
+                'MARCAR_LISTO',
+                "Apartado {$apartadoBloqueado->folio} marcado como LISTO_PARA_RECOGER.",
+                [
+                    'apartado_id' => $apartadoBloqueado->id,
+                    'folio' => $apartadoBloqueado->folio,
+                ]
+            );
+
+            return $apartadoBloqueado->fresh([
+                'cliente',
+                'usuarioGestion',
+                'preparacionUsuario',
+                'listoUsuario',
+                'cancelacionUsuario',
+                'detalles.medicamento.presentacion',
+                'estadoHistoriales.usuario',
+            ]);
+        });
+    }
+
+    /**
+     * Cancela un apartado activo (PENDIENTE, EN_PREPARACION, LISTO_PARA_RECOGER o legado VIGENTE)
+     * liberando inmediatamente las unidades comprometidas sin tocar stock físico.
      *
      * @throws ApartadoException
      */
@@ -255,6 +418,7 @@ class ApartadoService
                 $accion = 'CANCELACION_CLIENTE';
                 $motivoFinal = $motivoLimpio !== '' ? $motivoLimpio : 'Cancelado por el cliente';
                 $usuarioGestionId = null;
+                $cancelacionUsuarioId = $actorModel->id;
             } elseif ($actorModel->tipo_cuenta === User::TRABAJADOR) {
                 if (! $actorModel->hasPermission('apartados.gestionar')) {
                     throw new ApartadoException('No tienes permiso para cancelar apartados administrativos.');
@@ -265,11 +429,12 @@ class ApartadoService
                 $accion = 'CANCELACION_ADMIN';
                 $motivoFinal = $motivoLimpio;
                 $usuarioGestionId = $actorModel->id;
+                $cancelacionUsuarioId = $actorModel->id;
             } else {
                 throw new ApartadoException('Tipo de cuenta no autorizado para cancelar apartados.');
             }
 
-            if ($apartadoBloqueado->estado !== Apartado::ESTADO_VIGENTE) {
+            if (! in_array($apartadoBloqueado->estado, Apartado::ESTADOS_COMPROMETIDOS, true)) {
                 throw new ApartadoException(
                     "El apartado {$apartadoBloqueado->folio} no puede cancelarse porque su estado es {$apartadoBloqueado->estado}."
                 );
@@ -281,10 +446,13 @@ class ApartadoService
                 );
             }
 
+            $estadoAnterior = $apartadoBloqueado->estado;
             $ahora = Carbon::now();
+
             $apartadoBloqueado->estado = Apartado::ESTADO_CANCELADO;
             $apartadoBloqueado->fecha_cancelacion = $ahora;
             $apartadoBloqueado->motivo_cancelacion = $motivoFinal;
+            $apartadoBloqueado->cancelacion_usuario_id = $cancelacionUsuarioId;
             if ($usuarioGestionId !== null) {
                 $apartadoBloqueado->usuario_gestion_id = $usuarioGestionId;
             }
@@ -293,7 +461,7 @@ class ApartadoService
             ApartadoEstadoHistorial::create([
                 'apartado_id' => $apartadoBloqueado->id,
                 'usuario_id' => $actorModel->id,
-                'estado_anterior' => Apartado::ESTADO_VIGENTE,
+                'estado_anterior' => $estadoAnterior,
                 'estado_nuevo' => Apartado::ESTADO_CANCELADO,
                 'accion' => $accion,
                 'motivo' => $motivoFinal,
@@ -304,20 +472,28 @@ class ApartadoService
                 $actorModel->id,
                 'APARTADOS',
                 $accion,
-                "Apartado {$apartadoBloqueado->folio} cancelado.",
+                "Apartado {$apartadoBloqueado->folio} cancelado desde estado {$estadoAnterior}.",
                 [
                     'apartado_id' => $apartadoBloqueado->id,
                     'folio' => $apartadoBloqueado->folio,
+                    'estado_anterior' => $estadoAnterior,
                     'motivo' => $motivoFinal,
                 ]
             );
 
-            return $apartadoBloqueado->fresh(['detalles.medicamento', 'cliente', 'estadoHistoriales']);
+            return $apartadoBloqueado->fresh([
+                'detalles.medicamento',
+                'cliente',
+                'preparacionUsuario',
+                'listoUsuario',
+                'cancelacionUsuario',
+                'estadoHistoriales.usuario',
+            ]);
         });
     }
 
     /**
-     * Marca como VENCIDO todos los apartados vigentes cuya fecha límite ya expiró,
+     * Marca como VENCIDO todos los apartados activos cuya fecha límite ya expiró,
      * liberando sus unidades comprometidas de forma idempotente.
      *
      * @return array{vencidos: int, folios: array<int, string>}
@@ -328,7 +504,7 @@ class ApartadoService
             $ahora = Carbon::now();
 
             $expirados = Apartado::query()
-                ->where('estado', Apartado::ESTADO_VIGENTE)
+                ->whereIn('estado', Apartado::ESTADOS_COMPROMETIDOS)
                 ->where('fecha_vencimiento', '<=', $ahora)
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -336,10 +512,11 @@ class ApartadoService
 
             $folios = [];
             foreach ($expirados as $apartado) {
-                if ($apartado->estado !== Apartado::ESTADO_VIGENTE) {
+                if (! in_array($apartado->estado, Apartado::ESTADOS_COMPROMETIDOS, true)) {
                     continue;
                 }
 
+                $estadoAnterior = $apartado->estado;
                 $apartado->estado = Apartado::ESTADO_VENCIDO;
                 if ($actor !== null) {
                     $apartado->usuario_gestion_id = $actor->id;
@@ -349,7 +526,7 @@ class ApartadoService
                 ApartadoEstadoHistorial::create([
                     'apartado_id' => $apartado->id,
                     'usuario_id' => $actor?->id,
-                    'estado_anterior' => Apartado::ESTADO_VIGENTE,
+                    'estado_anterior' => $estadoAnterior,
                     'estado_nuevo' => Apartado::ESTADO_VENCIDO,
                     'accion' => 'VENCIMIENTO_AUTOMATICO',
                     'motivo' => 'Vencimiento automático por expiración del plazo límite',
@@ -364,6 +541,7 @@ class ApartadoService
                     [
                         'apartado_id' => $apartado->id,
                         'folio' => $apartado->folio,
+                        'estado_anterior' => $estadoAnterior,
                         'ejecutado_por' => $actor?->usuario ?? 'SISTEMA_SCHEDULER',
                     ]
                 );
@@ -379,8 +557,8 @@ class ApartadoService
     }
 
     /**
-     * Entrega un apartado vigente generando la venta real mediante VentaService (FEFO + recetas + Kardex)
-     * dentro de una única transacción atómica.
+     * Entrega un apartado LISTO_PARA_RECOGER (o legado VIGENTE) generando la venta real mediante VentaService
+     * (FEFO + recetas + Kardex) dentro de una única transacción atómica.
      *
      * @param array<int, int> $recetaIds
      *
@@ -424,9 +602,9 @@ class ApartadoService
                     );
                 }
 
-                if ($apartadoBloqueado->estado !== Apartado::ESTADO_VIGENTE) {
+                if (! in_array($apartadoBloqueado->estado, Apartado::ESTADOS_ENTREGABLES, true)) {
                     throw new ApartadoException(
-                        "El apartado {$apartadoBloqueado->folio} no puede entregarse porque su estado es {$apartadoBloqueado->estado}."
+                        "El apartado {$apartadoBloqueado->folio} debe estar LISTO_PARA_RECOGER antes de entregarse (estado actual: {$apartadoBloqueado->estado})."
                     );
                 }
 
@@ -483,6 +661,7 @@ class ApartadoService
                     $tasaImpuesto
                 );
 
+                $estadoAnterior = $apartadoBloqueado->estado;
                 $ahora = Carbon::now();
                 $apartadoBloqueado->venta_id = $venta->id;
                 $apartadoBloqueado->estado = Apartado::ESTADO_ENTREGADO;
@@ -493,7 +672,7 @@ class ApartadoService
                 ApartadoEstadoHistorial::create([
                     'apartado_id' => $apartadoBloqueado->id,
                     'usuario_id' => $trabajadorModel->id,
-                    'estado_anterior' => Apartado::ESTADO_VIGENTE,
+                    'estado_anterior' => $estadoAnterior,
                     'estado_nuevo' => Apartado::ESTADO_ENTREGADO,
                     'accion' => 'ENTREGA_VENTA',
                     'motivo' => "Entregado en farmacia con venta {$venta->folio}",
@@ -517,6 +696,9 @@ class ApartadoService
                     'detalles.medicamento.presentacion',
                     'cliente',
                     'usuarioGestion',
+                    'preparacionUsuario',
+                    'listoUsuario',
+                    'cancelacionUsuario',
                     'venta.detalles.ventasLotes.lote',
                     'venta.recetas',
                     'estadoHistoriales.usuario',

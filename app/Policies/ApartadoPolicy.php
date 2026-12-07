@@ -50,6 +50,30 @@ class ApartadoPolicy
     }
 
     /**
+     * Trabajador autorizado para consultar el historial de estados de apartados.
+     */
+    public function viewHistoryAdmin(User $user): bool
+    {
+        return $user->hasPermission('apartados.consultar');
+    }
+
+    /**
+     * Trabajador autorizado para iniciar preparación de apartados.
+     */
+    public function prepare(User $user): bool
+    {
+        return $user->hasPermission('apartados.preparar');
+    }
+
+    /**
+     * Trabajador autorizado para marcar apartados como listos para recoger.
+     */
+    public function markReady(User $user): bool
+    {
+        return $user->hasPermission('apartados.preparar');
+    }
+
+    /**
      * Trabajador autorizado para gestión/cancelación administrativa de apartados.
      */
     public function manageAdmin(User $user): bool
