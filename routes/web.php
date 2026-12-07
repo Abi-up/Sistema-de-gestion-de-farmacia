@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccesoController;
+use App\Http\Controllers\ApartadoAdminController;
 use App\Http\Controllers\ApartadoClienteController;
 use App\Http\Controllers\ContrasenaController;
 use App\Http\Controllers\PerfilClienteController;
@@ -80,6 +81,11 @@ Route::middleware('portal:TRABAJADOR')->group(function (): void {
         Route::post('/cuarentena/{lote}/rechazar', [CuarentenaController::class, 'rechazar'])->whereNumber('lote')->middleware('permiso:inventario.gestionar')->name('cuarentena.rechazar');
         Route::get('/caducidades', [CaducidadController::class, 'index'])->middleware('permiso:inventario.consultar')->name('caducidades.index');
         Route::post('/caducidades/sincronizar', [CaducidadController::class, 'sincronizar'])->middleware('permiso:inventario.gestionar')->name('caducidades.sincronizar');
+        Route::get('/apartados', [ApartadoAdminController::class, 'index'])->middleware('permiso:apartados.consultar')->name('apartados.index');
+        Route::post('/apartados/vencer-expirados', [ApartadoAdminController::class, 'vencerExpirados'])->middleware('permiso:apartados.gestionar')->name('apartados.vencer');
+        Route::get('/apartados/{apartado}', [ApartadoAdminController::class, 'show'])->whereNumber('apartado')->middleware('permiso:apartados.consultar')->name('apartados.show');
+        Route::post('/apartados/{apartado}/cancelar', [ApartadoAdminController::class, 'cancelar'])->whereNumber('apartado')->middleware('permiso:apartados.gestionar')->name('apartados.cancelar');
+        Route::post('/apartados/{apartado}/entregar', [ApartadoAdminController::class, 'entregar'])->whereNumber('apartado')->middleware('permiso:apartados.entregar')->name('apartados.entregar');
     });
     Route::view('/dashboard', 'dashboard')->middleware('permiso:dashboard.consultar')->name('dashboard');
     Route::post('/trabajadores/logout', [AccesoController::class, 'logout'])->name('trabajadores.logout');

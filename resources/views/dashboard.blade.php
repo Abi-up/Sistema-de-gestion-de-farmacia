@@ -8,6 +8,7 @@
         @permission('compras.gestionar')<a href="{{ route('gestion.compras.create') }}" class="rounded-lg bg-[#1f7a8c] text-white font-semibold px-5 py-3">Nueva orden de compra</a>@endpermission
         @permission('compras.consultar')<a href="{{ route('gestion.recepciones.index') }}" class="rounded-lg border border-[#1f7a8c] px-5 py-3 font-semibold">Recepciones de mercancía</a>@endpermission
         @permission('inventario.consultar')<a href="{{ route('gestion.inventario.index') }}" class="rounded-lg border border-[#1f7a8c] px-5 py-3 font-semibold">Inventario centralizado</a>@endpermission
+        @permission('apartados.consultar')<a href="{{ route('gestion.apartados.index') }}" class="rounded-lg border border-[#1f7a8c] px-5 py-3 font-semibold">Apartados de clientes</a>@endpermission
         @permission('trabajadores.gestionar')<a href="{{ route('admin.trabajadores.index') }}" class="rounded-lg bg-[#1f7a8c] text-white font-semibold px-5 py-3">Administrar usuarios</a>@endpermission
         @permission('roles.gestionar')<a href="{{ route('admin.roles.index') }}" class="rounded-lg border border-[#1f7a8c] px-5 py-3 font-semibold">Revisar roles y permisos</a>@endpermission
     </div>

@@ -20,4 +20,7 @@
         <a href="{{ route('gestion.cuarentena.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.cuarentena.*')) aria-current="page" @endif>Cuarentena</a>
         <a href="{{ route('gestion.caducidades.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.caducidades.*')) aria-current="page" @endif>Caducidades</a>
     @endpermission
+    @permission('apartados.consultar')
+        <a href="{{ route('gestion.apartados.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.apartados.*')) aria-current="page" @endif>Apartados de clientes</a>
+    @endpermission
 </nav>
