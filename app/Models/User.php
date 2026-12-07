@@ -151,6 +151,14 @@ class User extends Authenticatable
         return $this->hasMany(MovimientoInventario::class, 'usuario_id');
     }
 
+    /**
+     * Apartados solicitados por el usuario cuando opera como cliente.
+     */
+    public function apartados(): HasMany
+    {
+        return $this->hasMany(Apartado::class, 'cliente_id');
+    }
+
     public function getEmailForPasswordReset(): string
     {
         return $this->correo;

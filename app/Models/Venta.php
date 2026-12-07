@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Venta extends Model
 {
@@ -82,5 +83,13 @@ class Venta extends Model
     public function devoluciones(): HasMany
     {
         return $this->hasMany(Devolucion::class, 'venta_id');
+    }
+
+    /**
+     * Apartado de cliente origen de esta venta, si aplica.
+     */
+    public function apartado(): HasOne
+    {
+        return $this->hasOne(Apartado::class, 'venta_id');
     }
 }

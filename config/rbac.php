@@ -17,6 +17,9 @@ return [
         'recetas.gestionar' => 'Registrar recetas',
         'devoluciones.consultar' => 'Consultar devoluciones',
         'devoluciones.gestionar' => 'Autorizar y procesar devoluciones',
+        'apartados.consultar' => 'Consultar apartados de clientes',
+        'apartados.gestionar' => 'Gestionar y cancelar apartados de clientes',
+        'apartados.entregar' => 'Entregar apartados y registrar venta en caja',
         'reportes.consultar' => 'Consultar reportes internos',
         'trabajadores.gestionar' => 'Consultar usuarios y administrar trabajadores',
         'roles.gestionar' => 'Administrar permisos de roles ajenos',
@@ -27,10 +30,12 @@ return [
             'dashboard.consultar', 'catalogos.consultar', 'catalogos.gestionar',
             'proveedores.consultar', 'proveedores.gestionar', 'inventario.consultar',
             'inventario.gestionar', 'compras.consultar', 'compras.gestionar',
+            'apartados.consultar', 'apartados.gestionar',
         ],
         'Cajero' => [
             'dashboard.consultar', 'catalogos.consultar', 'inventario.consultar',
             'ventas.consultar', 'ventas.gestionar', 'recetas.consultar', 'recetas.gestionar',
+            'apartados.consultar', 'apartados.entregar',
         ],
     ],
 ];

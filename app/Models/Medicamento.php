@@ -117,6 +117,14 @@ class Medicamento extends Model
         return $this->hasMany(DetalleVenta::class, 'medicamento_id');
     }
 
+    /**
+     * Renglones de apartados donde se ha reservado el medicamento.
+     */
+    public function detallesApartado(): HasMany
+    {
+        return $this->hasMany(DetalleApartado::class, 'medicamento_id');
+    }
+
     public function scopeBuscar(Builder $query, ?string $search): Builder
     {
         if ($search === null || trim($search) === '') {
