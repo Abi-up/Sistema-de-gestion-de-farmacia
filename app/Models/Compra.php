@@ -26,9 +26,12 @@ class Compra extends Model
     protected $fillable = [
         'proveedor_id',
         'usuario_id',
+        'folio',
         'fecha',
         'estado',
         'total',
+        'observaciones',
+        'motivo_cancelacion',
     ];
 
     /**

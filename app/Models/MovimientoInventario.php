@@ -27,6 +27,8 @@ class MovimientoInventario extends Model
         'usuario_id',
         'tipo_movimiento',
         'cantidad',
+        'existencia_anterior',
+        'existencia_posterior',
         'fecha_hora',
         'motivo',
         'detalle_recepcion_id',
@@ -43,6 +45,8 @@ class MovimientoInventario extends Model
     {
         return [
             'cantidad' => 'integer',
+            'existencia_anterior' => 'integer',
+            'existencia_posterior' => 'integer',
             'fecha_hora' => 'datetime',
         ];
     }

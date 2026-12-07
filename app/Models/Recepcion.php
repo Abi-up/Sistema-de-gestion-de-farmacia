@@ -26,9 +26,11 @@ class Recepcion extends Model
     protected $fillable = [
         'compra_id',
         'usuario_id',
+        'folio',
         'fecha_hora',
         'estado',
         'observaciones',
+        'token_operacion',
     ];
 
     /**

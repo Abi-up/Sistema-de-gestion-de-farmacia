@@ -30,9 +30,16 @@ class Lote extends Model
         'numero_lote',
         'fecha_fabricacion',
         'fecha_caducidad',
+        'costo_adquisicion',
+        'fecha_recepcion',
         'cantidad_inicial',
         'cantidad_disponible',
         'estado',
+        'observaciones',
+        'motivo_cuarentena',
+        'fecha_cuarentena',
+        'cuarentena_usuario_id',
+        'observaciones_cuarentena',
     ];
 
     /**
@@ -45,6 +52,9 @@ class Lote extends Model
         return [
             'fecha_fabricacion' => 'date',
             'fecha_caducidad' => 'date',
+            'fecha_recepcion' => 'date',
+            'fecha_cuarentena' => 'datetime',
+            'costo_adquisicion' => 'decimal:2',
             'cantidad_inicial' => 'integer',
             'cantidad_disponible' => 'integer',
         ];
@@ -87,5 +97,21 @@ class Lote extends Model
     public function movimientosInventario(): HasMany
     {
         return $this->hasMany(MovimientoInventario::class, 'lote_id');
+    }
+
+    /**
+     * Usuario responsable del último ingreso a cuarentena.
+     */
+    public function cuarentenaUsuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cuarentena_usuario_id');
+    }
+
+    /**
+     * Historial de cambios de estado y movimientos administrativos de cuarentena.
+     */
+    public function estadoHistoriales(): HasMany
+    {
+        return $this->hasMany(LoteEstadoHistorial::class, 'lote_id');
     }
 }
