@@ -18,6 +18,7 @@ return [
         'devoluciones.consultar' => 'Consultar devoluciones',
         'devoluciones.gestionar' => 'Autorizar y procesar devoluciones',
         'apartados.consultar' => 'Consultar apartados de clientes',
+        'apartados.preparar' => 'Iniciar preparación y marcar apartados listos para recoger',
         'apartados.gestionar' => 'Gestionar y cancelar apartados de clientes',
         'apartados.entregar' => 'Entregar apartados y registrar venta en caja',
         'reportes.consultar' => 'Consultar reportes internos',
@@ -30,7 +31,7 @@ return [
             'dashboard.consultar', 'catalogos.consultar', 'catalogos.gestionar',
             'proveedores.consultar', 'proveedores.gestionar', 'inventario.consultar',
             'inventario.gestionar', 'compras.consultar', 'compras.gestionar',
-            'apartados.consultar', 'apartados.gestionar',
+            'apartados.consultar', 'apartados.preparar', 'apartados.gestionar',
         ],
         'Cajero' => [
             'dashboard.consultar', 'catalogos.consultar', 'inventario.consultar',
