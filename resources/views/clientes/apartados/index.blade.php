@@ -15,7 +15,14 @@
             <label for="estado" class="block text-sm font-semibold mb-2">Estado</label>
             <select id="estado" name="estado" class="rounded-lg p-3 border border-[#bfdbf7] bg-white dark:bg-[#132838]">
                 <option value="">Todos</option>
-                @foreach (['VIGENTE' => 'Vigentes', 'ENTREGADO' => 'Entregados', 'CANCELADO' => 'Cancelados', 'VENCIDO' => 'Vencidos'] as $val => $label)
+                @foreach ([
+                    'PENDIENTE' => 'Pendientes',
+                    'EN_PREPARACION' => 'En preparación',
+                    'LISTO_PARA_RECOGER' => 'Listos para recoger',
+                    'ENTREGADO' => 'Entregados',
+                    'CANCELADO' => 'Cancelados',
+                    'VENCIDO' => 'Vencidos',
+                ] as $val => $label)
                     <option value="{{ $val }}" @selected(request('estado') === $val)>{{ $label }}</option>
                 @endforeach
             </select>
@@ -47,7 +54,7 @@
                         <td class="p-4 tabular-nums">{{ $apartado->detalles->sum('cantidad') }} u. ({{ $apartado->detalles->count() }} med.)</td>
                         <td class="p-4 tabular-nums">$ {{ number_format((float) $apartado->total_estimado, 2) }}</td>
                         <td class="p-4 font-semibold">
-                            @if ($apartado->estado === 'VIGENTE')
+                            @if (in_array($apartado->estado, ['PENDIENTE', 'EN_PREPARACION', 'LISTO_PARA_RECOGER', 'VIGENTE'], true))
                                 <span class="text-[#0f6b4f] dark:text-[#7ee2be]">{{ $apartado->estado }}</span>
                             @elseif ($apartado->estado === 'VENCIDO' || $apartado->estado === 'CANCELADO')
                                 <span class="text-[#ba1a1a] dark:text-[#ffb4ab]">{{ $apartado->estado }}</span>
