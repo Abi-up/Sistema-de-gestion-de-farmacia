@@ -39,7 +39,7 @@ class DisponibilidadApartadoService
             ->where('medicamento_id', $medicamentoId)
             ->when($excluirApartadoId !== null, fn ($q) => $q->where('apartado_id', '!=', $excluirApartadoId))
             ->whereHas('apartado', fn ($q) => $q
-                ->where('estado', Apartado::ESTADO_VIGENTE)
+                ->whereIn('estado', Apartado::ESTADOS_COMPROMETIDOS)
                 ->where('fecha_vencimiento', '>', $ahora))
             ->sum('cantidad');
     }
@@ -89,7 +89,7 @@ class DisponibilidadApartadoService
             ->select('medicamento_id', DB::raw('SUM(cantidad) as total'))
             ->whereIn('medicamento_id', $ids)
             ->whereHas('apartado', fn ($q) => $q
-                ->where('estado', Apartado::ESTADO_VIGENTE)
+                ->whereIn('estado', Apartado::ESTADOS_COMPROMETIDOS)
                 ->where('fecha_vencimiento', '>', $ahora))
             ->groupBy('medicamento_id')
             ->pluck('total', 'medicamento_id');
@@ -124,7 +124,7 @@ class DisponibilidadApartadoService
             ->where('medicamento_id', $medicamentoId)
             ->when($excluirApartadoId !== null, fn ($q) => $q->where('apartado_id', '!=', $excluirApartadoId))
             ->whereHas('apartado', fn ($q) => $q
-                ->where('estado', Apartado::ESTADO_VIGENTE)
+                ->whereIn('estado', Apartado::ESTADOS_COMPROMETIDOS)
                 ->where('fecha_vencimiento', '>', $ahora))
             ->orderBy('id')
             ->lockForUpdate()
