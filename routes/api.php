@@ -71,6 +71,8 @@ Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
     Route::get('apartados', [ApartadoAdminController::class, 'index'])->middleware('permiso:apartados.consultar');
     Route::post('apartados/vencer-expirados', [ApartadoAdminController::class, 'vencerExpirados'])->middleware('permiso:apartados.gestionar');
     Route::get('apartados/{apartado}', [ApartadoAdminController::class, 'show'])->whereNumber('apartado')->middleware('permiso:apartados.consultar');
+    Route::post('apartados/{apartado}/preparar', [ApartadoAdminController::class, 'iniciarPreparacion'])->whereNumber('apartado')->middleware('permiso:apartados.preparar');
+    Route::post('apartados/{apartado}/listo', [ApartadoAdminController::class, 'marcarListo'])->whereNumber('apartado')->middleware('permiso:apartados.preparar');
     Route::post('apartados/{apartado}/cancelar', [ApartadoAdminController::class, 'cancelar'])->whereNumber('apartado')->middleware('permiso:apartados.gestionar');
     Route::post('apartados/{apartado}/entregar', [ApartadoAdminController::class, 'entregar'])->whereNumber('apartado')->middleware('permiso:apartados.entregar');
 });

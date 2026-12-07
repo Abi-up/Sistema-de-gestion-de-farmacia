@@ -8,6 +8,7 @@ use App\Exceptions\RecetaException;
 use App\Exceptions\VentaException;
 use App\Http\Requests\CancelarApartadoRequest;
 use App\Http\Requests\EntregarApartadoRequest;
+use App\Http\Requests\PrepararApartadoRequest;
 use App\Models\Apartado;
 use App\Models\Receta;
 use App\Services\ApartadoService;
@@ -31,6 +32,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
         return [
             'portal:TRABAJADOR',
             new Middleware('permiso:apartados.consultar', only: ['index', 'show']),
+            new Middleware('permiso:apartados.preparar', only: ['iniciarPreparacion', 'marcarListo']),
             new Middleware('permiso:apartados.gestionar', only: ['cancelar', 'vencerExpirados']),
             new Middleware('permiso:apartados.entregar', only: ['entregar']),
         ];
@@ -45,19 +47,28 @@ class ApartadoAdminController extends Controller implements HasMiddleware
     }
 
     /**
-     * Consulta administrativa de apartados con filtros e indicadores por estado.
+     * Bandeja centralizada de apartados de la farmacia con búsqueda, filtros, indicadores y orden por vencimiento.
      */
     public function index(Request $request): View|JsonResponse
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:150'],
-            'estado' => ['nullable', 'in:VIGENTE,CANCELADO,VENCIDO,ENTREGADO'],
+            'estado' => ['nullable', 'in:PENDIENTE,EN_PREPARACION,LISTO_PARA_RECOGER,VIGENTE,CANCELADO,VENCIDO,ENTREGADO'],
             'desde' => ['nullable', 'date'],
             'hasta' => ['nullable', 'date'],
+            'orden' => ['nullable', 'in:vencimiento_asc,vencimiento_desc,creacion_desc'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $apartados = Apartado::with(['cliente:id,nombre,apellidos,correo', 'usuarioGestion:id,nombre,apellidos'])
+        $orden = $filters['orden'] ?? 'vencimiento_asc';
+
+        $query = Apartado::with([
+            'cliente:id,nombre,apellidos,correo',
+            'usuarioGestion:id,nombre,apellidos',
+            'preparacionUsuario:id,nombre,apellidos',
+            'listoUsuario:id,nombre,apellidos',
+            'cancelacionUsuario:id,nombre,apellidos',
+        ])
             ->withCount('detalles')
             ->when($filters['estado'] ?? null, fn (Builder $q, string $estado) => $q->where('estado', $estado))
             ->when($filters['desde'] ?? null, fn (Builder $q, string $desde) => $q->where('fecha_apartado', '>=', $desde.' 00:00:00'))
@@ -71,15 +82,26 @@ class ApartadoAdminController extends Controller implements HasMiddleware
                                 ->orWhere('correo', 'like', '%'.$search.'%');
                         });
                 });
-            })
-            ->orderByDesc('fecha_apartado')
-            ->orderByDesc('id')
-            ->paginate((int) ($filters['per_page'] ?? 20))
-            ->withQueryString();
+            });
 
+        match ($orden) {
+            'vencimiento_desc' => $query->orderByDesc('fecha_vencimiento')->orderByDesc('id'),
+            'creacion_desc' => $query->orderByDesc('fecha_apartado')->orderByDesc('id'),
+            default => $query->orderBy('fecha_vencimiento', 'asc')->orderBy('id', 'asc'),
+        };
+
+        $apartados = $query->paginate((int) ($filters['per_page'] ?? 20))->withQueryString();
+
+        $ahora = now();
         $indicadores = [
-            'vigentes' => Apartado::where('estado', Apartado::ESTADO_VIGENTE)->where('fecha_vencimiento', '>', now())->count(),
-            'expirados_por_procesar' => Apartado::where('estado', Apartado::ESTADO_VIGENTE)->where('fecha_vencimiento', '<=', now())->count(),
+            'pendientes' => Apartado::whereIn('estado', [Apartado::ESTADO_PENDIENTE, Apartado::ESTADO_VIGENTE])
+                ->where('fecha_vencimiento', '>', $ahora)->count(),
+            'en_preparacion' => Apartado::where('estado', Apartado::ESTADO_EN_PREPARACION)
+                ->where('fecha_vencimiento', '>', $ahora)->count(),
+            'listos_para_recoger' => Apartado::where('estado', Apartado::ESTADO_LISTO_PARA_RECOGER)
+                ->where('fecha_vencimiento', '>', $ahora)->count(),
+            'expirados_por_procesar' => Apartado::whereIn('estado', Apartado::ESTADOS_COMPROMETIDOS)
+                ->where('fecha_vencimiento', '<=', $ahora)->count(),
             'vencidos' => Apartado::where('estado', Apartado::ESTADO_VENCIDO)->count(),
             'cancelados' => Apartado::where('estado', Apartado::ESTADO_CANCELADO)->count(),
             'entregados' => Apartado::where('estado', Apartado::ESTADO_ENTREGADO)->count(),
@@ -95,21 +117,25 @@ class ApartadoAdminController extends Controller implements HasMiddleware
         return view('apartados.index', [
             'apartados' => $apartados,
             'indicadores' => $indicadores,
+            'orden' => $orden,
         ]);
     }
 
     /**
-     * Muestra el detalle operativo del apartado, lotes FEFO sugeridos, recetas e historial.
+     * Muestra el detalle operativo del apartado, responsables, lotes FEFO sugeridos e historial.
      */
     public function show(Request $request, int $id): View|JsonResponse
     {
         $apartado = Apartado::with([
-            'cliente',
-            'usuarioGestion',
+            'cliente:id,nombre,apellidos,correo,telefono',
+            'usuarioGestion:id,nombre,apellidos,usuario',
+            'preparacionUsuario:id,nombre,apellidos,usuario',
+            'listoUsuario:id,nombre,apellidos,usuario',
+            'cancelacionUsuario:id,nombre,apellidos,usuario',
             'detalles.medicamento.presentacion',
             'venta.detalles.ventasLotes.lote',
             'venta.recetas',
-            'estadoHistoriales' => fn ($q) => $q->with('usuario')->orderByDesc('fecha_hora')->orderByDesc('id'),
+            'estadoHistoriales' => fn ($q) => $q->with('usuario:id,nombre,apellidos,usuario')->orderByDesc('fecha_hora')->orderByDesc('id'),
         ])->findOrFail($id);
 
         if ($request->is('api/*') || $request->expectsJson()) {
@@ -138,7 +164,69 @@ class ApartadoAdminController extends Controller implements HasMiddleware
     }
 
     /**
-     * Cancela administrativamente un apartado vigente con motivo obligatorio.
+     * Inicia la preparación operativa de un apartado pendiente.
+     */
+    public function iniciarPreparacion(PrepararApartadoRequest $request, int $id): RedirectResponse|JsonResponse
+    {
+        try {
+            $apartado = $this->apartadoService->iniciarPreparacion(
+                $id,
+                $request->user(),
+                $request->input('observaciones')
+            );
+
+            $message = "Preparación iniciada para el apartado {$apartado->folio}.";
+
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'apartado' => $apartado,
+                ]);
+            }
+
+            return redirect()->route('gestion.apartados.show', $apartado->id)->with('status', $message);
+        } catch (ApartadoException $e) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->withErrors(['apartado' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Marca un apartado en preparación como listo para recoger en farmacia.
+     */
+    public function marcarListo(PrepararApartadoRequest $request, int $id): RedirectResponse|JsonResponse
+    {
+        try {
+            $apartado = $this->apartadoService->marcarListoParaRecoger(
+                $id,
+                $request->user(),
+                $request->input('observaciones')
+            );
+
+            $message = "Apartado {$apartado->folio} marcado como LISTO PARA RECOGER.";
+
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'apartado' => $apartado,
+                ]);
+            }
+
+            return redirect()->route('gestion.apartados.show', $apartado->id)->with('status', $message);
+        } catch (ApartadoException $e) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->withErrors(['apartado' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Cancela administrativamente un apartado activo con motivo obligatorio.
      */
     public function cancelar(CancelarApartadoRequest $request, int $id): RedirectResponse|JsonResponse
     {
@@ -169,7 +257,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
     }
 
     /**
-     * Entrega un apartado vigente registrando la venta real con FEFO, Kardex y validación de receta.
+     * Entrega un apartado listo para recoger registrando la venta real con FEFO, Kardex y validación de receta.
      */
     public function entregar(EntregarApartadoRequest $request, int $id): RedirectResponse|JsonResponse
     {

@@ -33,7 +33,7 @@ class ApartadoClienteController extends Controller
         Gate::authorize('viewAnyOwn', Apartado::class);
 
         $filters = $request->validate([
-            'estado' => ['nullable', 'in:VIGENTE,CANCELADO,VENCIDO,ENTREGADO'],
+            'estado' => ['nullable', 'in:PENDIENTE,EN_PREPARACION,LISTO_PARA_RECOGER,VIGENTE,CANCELADO,VENCIDO,ENTREGADO'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
