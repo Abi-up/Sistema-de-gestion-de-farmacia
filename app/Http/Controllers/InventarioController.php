@@ -3,14 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\InventarioException;
+use App\Http\Requests\RegistrarAjusteRequest;
 use App\Http\Requests\RegistrarMovimientoRequest;
 use App\Models\Lote;
 use App\Models\Medicamento;
 use App\Models\MovimientoInventario;
 use App\Services\InventarioService;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\View\View;
@@ -20,9 +22,11 @@ class InventarioController extends Controller implements HasMiddleware
     /** @return array<int, Middleware|string> */
     public static function middleware(): array
     {
-        return ['portal:TRABAJADOR',
-            new Middleware('permiso:inventario.consultar', only: ['index', 'stockTotal', 'lotesFefo']),
-            new Middleware('permiso:inventario.gestionar', except: ['index', 'stockTotal', 'lotesFefo'])];
+        return [
+            'portal:TRABAJADOR',
+            new Middleware('permiso:inventario.consultar', only: ['index', 'stockTotal', 'lotesFefo', 'movimientos', 'ajustes']),
+            new Middleware('permiso:inventario.gestionar', except: ['index', 'stockTotal', 'lotesFefo', 'movimientos', 'ajustes']),
+        ];
     }
 
     public function __construct(
@@ -36,7 +40,8 @@ class InventarioController extends Controller implements HasMiddleware
     public function index(Request $request): JsonResponse|View
     {
         $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:150'], 'medicamento_id' => ['nullable', 'integer', 'exists:medicamentos,id'],
+            'q' => ['nullable', 'string', 'max:150'],
+            'medicamento_id' => ['nullable', 'integer', 'exists:medicamentos,id'],
             'estado' => ['nullable', 'in:DISPONIBLE,POR_CADUCAR,CADUCADO,CUARENTENA,AGOTADO'],
             'vista' => ['nullable', 'in:disponibles,por_caducar,caducados,cuarentena,agotados'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -57,7 +62,145 @@ class InventarioController extends Controller implements HasMiddleware
             ->orderBy('id')
             ->paginate((int) ($filters['per_page'] ?? 25))->withQueryString();
 
-        return ($request->is('api/*') || $request->expectsJson()) ? response()->json($lotes) : view('inventario.index', ['lotes' => $lotes]);
+        return ($request->is('api/*') || $request->expectsJson())
+            ? response()->json($lotes)
+            : view('inventario.index', ['lotes' => $lotes]);
+    }
+
+    /**
+     * Consulta el historial completo de movimientos de inventario (Kardex).
+     */
+    public function movimientos(Request $request): JsonResponse|View
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:150'],
+            'tipo_movimiento' => ['nullable', 'in:ENTRADA,SALIDA,AJUSTE,DEVOLUCION'],
+            'lote_id' => ['nullable', 'integer', 'exists:lotes,id'],
+            'desde' => ['nullable', 'date'],
+            'hasta' => ['nullable', 'date'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $movimientos = MovimientoInventario::with([
+            'lote.medicamento.presentacion',
+            'usuario',
+            'detalleRecepcion.recepcion',
+        ])
+            ->when($filters['tipo_movimiento'] ?? null, fn (Builder $q, string $tipo) => $q->where('tipo_movimiento', $tipo))
+            ->when($filters['lote_id'] ?? null, fn (Builder $q, int $loteId) => $q->where('lote_id', $loteId))
+            ->when($filters['desde'] ?? null, fn (Builder $q, string $desde) => $q->where('fecha_hora', '>=', $desde.' 00:00:00'))
+            ->when($filters['hasta'] ?? null, fn (Builder $q, string $hasta) => $q->where('fecha_hora', '<=', $hasta.' 23:59:59'))
+            ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
+                $query->where(function (Builder $nested) use ($search): void {
+                    $nested->where('motivo', 'like', '%'.$search.'%')
+                        ->orWhereHas('lote', function (Builder $lote) use ($search): void {
+                            $lote->where('numero_lote', 'like', '%'.$search.'%')
+                                ->orWhereHas('medicamento', fn (Builder $med) => $med->buscar($search));
+                        });
+                });
+            })
+            ->orderByDesc('fecha_hora')
+            ->orderByDesc('id')
+            ->paginate((int) ($filters['per_page'] ?? 25))
+            ->withQueryString();
+
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json($movimientos);
+        }
+
+        return view('inventario.movimientos', [
+            'movimientos' => $movimientos,
+        ]);
+    }
+
+    /**
+     * Consulta el historial de ajustes manuales de inventario.
+     */
+    public function ajustes(Request $request): JsonResponse|View
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:150'],
+            'lote_id' => ['nullable', 'integer', 'exists:lotes,id'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $ajustes = MovimientoInventario::with(['lote.medicamento.presentacion', 'usuario'])
+            ->where('tipo_movimiento', 'AJUSTE')
+            ->when($filters['lote_id'] ?? null, fn (Builder $q, int $loteId) => $q->where('lote_id', $loteId))
+            ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
+                $query->where(function (Builder $nested) use ($search): void {
+                    $nested->where('motivo', 'like', '%'.$search.'%')
+                        ->orWhereHas('lote', function (Builder $lote) use ($search): void {
+                            $lote->where('numero_lote', 'like', '%'.$search.'%')
+                                ->orWhereHas('medicamento', fn (Builder $med) => $med->buscar($search));
+                        });
+                });
+            })
+            ->orderByDesc('fecha_hora')
+            ->orderByDesc('id')
+            ->paginate((int) ($filters['per_page'] ?? 25))
+            ->withQueryString();
+
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json($ajustes);
+        }
+
+        return view('inventario.ajustes', [
+            'ajustes' => $ajustes,
+        ]);
+    }
+
+    /**
+     * Muestra el formulario para registrar un ajuste manual autorizado.
+     */
+    public function createAjuste(Request $request): View
+    {
+        $lotes = Lote::with('medicamento.presentacion')
+            ->orderBy('fecha_caducidad')
+            ->orderBy('id')
+            ->get();
+
+        return view('inventario.ajuste-create', [
+            'lotes' => $lotes,
+            'loteSeleccionado' => $request->query('lote_id'),
+        ]);
+    }
+
+    /**
+     * Registra un ajuste manual autorizado de inventario.
+     */
+    public function storeAjuste(RegistrarAjusteRequest $request): JsonResponse|RedirectResponse
+    {
+        try {
+            $movimiento = $this->inventarioService->registrarAjusteManual(
+                (int) $request->input('lote_id'),
+                $request->user(),
+                (string) $request->input('tipo_ajuste'),
+                (int) $request->input('cantidad'),
+                (string) $request->input('motivo')
+            );
+
+            $message = 'Ajuste de inventario registrado correctamente.';
+
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'movimiento' => $movimiento->load('lote'),
+                ], 201);
+            }
+
+            return redirect()
+                ->route('gestion.inventario.ajustes')
+                ->with('status', $message);
+        } catch (InventarioException $e) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+
+            return back()->withInput()->withErrors(['ajuste' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -81,9 +224,15 @@ class InventarioController extends Controller implements HasMiddleware
     public function lotesFefo(Request $request, int $medicamentoId): JsonResponse
     {
         $cantidad = (int) $request->query('cantidad', 0);
-        $lotes = $this->inventarioService->obtenerLotesDisponiblesFEFO($medicamentoId, $cantidad);
+        try {
+            $lotes = $this->inventarioService->obtenerLotesDisponiblesFEFO($medicamentoId, $cantidad);
 
-        return response()->json($lotes);
+            return response()->json($lotes);
+        } catch (InventarioException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
     }
 
     /**
