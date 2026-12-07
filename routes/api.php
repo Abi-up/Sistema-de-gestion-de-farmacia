@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApartadoClienteController;
 use App\Http\Controllers\CaducidadController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CompraController;
@@ -66,4 +67,11 @@ Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
     Route::get('caducidades/por-caducar', [CaducidadController::class, 'porCaducar'])->middleware('permiso:inventario.consultar');
     Route::get('caducidades/resumen', [CaducidadController::class, 'resumen'])->middleware('permiso:inventario.consultar');
     Route::post('caducidades/sincronizar', [CaducidadController::class, 'sincronizar'])->middleware('permiso:inventario.gestionar');
+});
+
+Route::middleware(['web', 'portal:CLIENTE'])->prefix('clientes')->group(function (): void {
+    Route::get('apartados', [ApartadoClienteController::class, 'index']);
+    Route::post('apartados', [ApartadoClienteController::class, 'store']);
+    Route::get('apartados/{apartado}', [ApartadoClienteController::class, 'show'])->whereNumber('apartado');
+    Route::post('apartados/{apartado}/cancelar', [ApartadoClienteController::class, 'cancelar'])->whereNumber('apartado');
 });

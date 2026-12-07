@@ -19,6 +19,8 @@
             <a class="underline-offset-4 hover:underline" href="{{ route($isCustomer ? 'clientes.inicio' : 'dashboard') }}">Inicio</a>
             @if ($isCustomer)
                 <a class="underline-offset-4 hover:underline" href="{{ route('catalogo.index') }}">Catálogo</a>
+                <a class="underline-offset-4 hover:underline" href="{{ route('clientes.apartados.index') }}">Mis apartados</a>
+                <a class="underline-offset-4 hover:underline" href="{{ route('clientes.apartados.create') }}">Apartar</a>
                 <a class="underline-offset-4 hover:underline" href="{{ route('clientes.perfil') }}">Mi perfil</a>
             @else
                 @permission('trabajadores.gestionar')<a class="underline-offset-4 hover:underline" href="{{ route('admin.trabajadores.index') }}">Usuarios</a>@endpermission

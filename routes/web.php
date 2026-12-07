@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccesoController;
+use App\Http\Controllers\ApartadoClienteController;
 use App\Http\Controllers\ContrasenaController;
 use App\Http\Controllers\PerfilClienteController;
 use App\Http\Controllers\RolController;
@@ -94,5 +95,10 @@ Route::prefix('clientes')->name('clientes.')->middleware('portal:CLIENTE')->grou
     Route::get('/portal', [PerfilClienteController::class, 'home'])->name('inicio');
     Route::get('/perfil', [PerfilClienteController::class, 'edit'])->name('perfil');
     Route::put('/perfil', [PerfilClienteController::class, 'update'])->name('perfil.update');
+    Route::get('/apartados', [ApartadoClienteController::class, 'index'])->name('apartados.index');
+    Route::get('/apartados/nuevo', [ApartadoClienteController::class, 'create'])->name('apartados.create');
+    Route::post('/apartados', [ApartadoClienteController::class, 'store'])->name('apartados.store');
+    Route::get('/apartados/{apartado}', [ApartadoClienteController::class, 'show'])->whereNumber('apartado')->name('apartados.show');
+    Route::post('/apartados/{apartado}/cancelar', [ApartadoClienteController::class, 'cancelar'])->whereNumber('apartado')->name('apartados.cancelar');
     Route::post('/logout', [AccesoController::class, 'logout'])->name('logout');
 });
