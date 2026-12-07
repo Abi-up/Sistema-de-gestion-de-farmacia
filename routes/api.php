@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CategoriaController;
+use App\Http\Controllers\CompraController;
 use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\PresentacionController;
@@ -36,5 +37,9 @@ Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
         ->whereNumber('proveedor');
     Route::apiResource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])->only(['index', 'show'])->middleware('permiso:catalogos.consultar');
     Route::apiResource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])->except(['index', 'show'])->middleware('permiso:catalogos.gestionar');
+    Route::get('compras', [CompraController::class, 'index'])->middleware('permiso:compras.consultar');
+    Route::get('compras/{compra}', [CompraController::class, 'show'])->whereNumber('compra')->middleware('permiso:compras.consultar');
+    Route::post('compras', [CompraController::class, 'store'])->middleware('permiso:compras.gestionar');
+    Route::post('compras/{compra}/cancelar', [CompraController::class, 'cancelar'])->whereNumber('compra')->middleware('permiso:compras.gestionar');
     Route::get('inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar');
 });

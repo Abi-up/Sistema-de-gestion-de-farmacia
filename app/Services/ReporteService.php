@@ -281,7 +281,14 @@ class ReporteService
      */
     public function reporteComprasYRecepcionesPendientes(): array
     {
-        $compras = Compra::with(['proveedor', 'detalles.detallesRecepcion', 'detalles.medicamento'])
+        $compras = Compra::with([
+            'proveedor',
+            'detalles.medicamento',
+            'detalles.detallesRecepcion' => fn ($query) => $query->whereHas(
+                'recepcion',
+                fn ($recepcionQuery) => $recepcionQuery->where('estado', '!=', 'RECHAZADO')
+            ),
+        ])
             ->whereIn('estado', ['PENDIENTE', 'PARCIAL'])
             ->orderBy('fecha', 'asc')
             ->get();

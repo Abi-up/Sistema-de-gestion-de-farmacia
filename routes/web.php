@@ -7,6 +7,7 @@ use App\Http\Controllers\RolController;
 use App\Http\Controllers\TrabajadorController;
 use App\Models\User;
 use App\Http\Controllers\CatalogoPublicoController;
+use App\Http\Controllers\CompraController;
 use App\Http\Controllers\MedicamentoController;
 use App\Http\Controllers\InventarioController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,11 @@ Route::middleware('portal:TRABAJADOR')->group(function (): void {
             ->name('proveedores.activar');
         Route::resource('medicamentos', MedicamentoController::class)->parameters(['medicamentos' => 'medicamento'])
             ->middleware('permiso:catalogos.consultar');
+        Route::get('/compras', [CompraController::class, 'index'])->middleware('permiso:compras.consultar')->name('compras.index');
+        Route::get('/compras/create', [CompraController::class, 'create'])->middleware('permiso:compras.gestionar')->name('compras.create');
+        Route::post('/compras', [CompraController::class, 'store'])->middleware('permiso:compras.gestionar')->name('compras.store');
+        Route::get('/compras/{compra}', [CompraController::class, 'show'])->whereNumber('compra')->middleware('permiso:compras.consultar')->name('compras.show');
+        Route::post('/compras/{compra}/cancelar', [CompraController::class, 'cancelar'])->whereNumber('compra')->middleware('permiso:compras.gestionar')->name('compras.cancelar');
         Route::get('/inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar')->name('inventario.index');
     });
     Route::view('/dashboard', 'dashboard')->middleware('permiso:dashboard.consultar')->name('dashboard');

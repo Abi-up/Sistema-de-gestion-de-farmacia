@@ -11,10 +11,18 @@ use App\Models\Proveedor;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class CompraService
 {
+    public const ESTADOS_COMPRA = [
+        'PENDIENTE',
+        'PARCIAL',
+        'RECIBIDA',
+        'CANCELADA',
+    ];
+
     /**
      * Registra una nueva orden de compra a proveedor calculando subtotales y total en el servidor.
      *
@@ -26,6 +34,7 @@ class CompraService
      *     precio_unitario: float|int|string
      * }> $partidas
      * @param string|null $fecha
+     * @param string|null $observaciones
      * @return Compra
      *
      * @throws CompraException
@@ -35,7 +44,8 @@ class CompraService
         Proveedor|int $proveedor,
         User|int $usuario,
         array $partidas,
-        ?string $fecha = null
+        ?string $fecha = null,
+        ?string $observaciones = null
     ): Compra {
         $proveedorId = $proveedor instanceof Proveedor ? $proveedor->id : $proveedor;
         $usuarioId = $usuario instanceof User ? $usuario->id : $usuario;
@@ -44,32 +54,48 @@ class CompraService
             throw new InvalidArgumentException('La orden de compra debe contener al menos una partida.');
         }
 
-        if (!Proveedor::where('id', $proveedorId)->exists()) {
-            throw new CompraException("El proveedor con ID {$proveedorId} no existe.");
+        if (! Proveedor::where('id', $proveedorId)->where('activo', true)->exists()) {
+            throw new CompraException("El proveedor con ID {$proveedorId} no existe o se encuentra inactivo.");
         }
 
-        if (!User::where('id', $usuarioId)->where('estado', 'ACTIVO')->exists()) {
+        if (! User::where('id', $usuarioId)->where('estado', 'ACTIVO')->exists()) {
             throw new CompraException("El usuario con ID {$usuarioId} no existe o se encuentra inactivo.");
         }
 
-        return DB::transaction(function () use ($proveedorId, $usuarioId, $partidas, $fecha): Compra {
+        return DB::transaction(function () use ($proveedorId, $usuarioId, $partidas, $fecha, $observaciones): Compra {
+            /** @var Proveedor|null $proveedorActivo */
+            $proveedorActivo = Proveedor::where('id', $proveedorId)
+                ->where('activo', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $proveedorActivo) {
+                throw new CompraException("El proveedor con ID {$proveedorId} no existe o se encuentra inactivo.");
+            }
+
             $totalCompra = 0.00;
             $detallesParaInsertar = [];
+            $medicamentosVistos = [];
 
             foreach ($partidas as $indice => $partida) {
-                $medicamentoId = $partida['medicamento_id'] ?? null;
+                $medicamentoId = isset($partida['medicamento_id']) ? (int) $partida['medicamento_id'] : null;
                 $cantidad = (int) ($partida['cantidad_solicitada'] ?? 0);
-                $precioUnitario = (float) ($partida['precio_unitario'] ?? 0.0);
+                $precioUnitario = round((float) ($partida['precio_unitario'] ?? -1), 2);
 
-                if (!$medicamentoId || !Medicamento::where('id', $medicamentoId)->where('activo', true)->exists()) {
+                if (! $medicamentoId || ! Medicamento::where('id', $medicamentoId)->where('activo', true)->exists()) {
                     throw new CompraException("El medicamento especificado en la partida #{$indice} no existe o no está activo.");
                 }
+
+                if (in_array($medicamentoId, $medicamentosVistos, true)) {
+                    throw new CompraException("El medicamento ID {$medicamentoId} está duplicado dentro de la misma orden de compra.");
+                }
+                $medicamentosVistos[] = $medicamentoId;
 
                 if ($cantidad <= 0) {
                     throw new InvalidArgumentException("La cantidad solicitada en la partida #{$indice} debe ser mayor a cero.");
                 }
 
-                if ($precioUnitario < 0) {
+                if (! is_numeric($partida['precio_unitario'] ?? null) || $precioUnitario < 0) {
                     throw new InvalidArgumentException("El precio unitario en la partida #{$indice} no puede ser negativo.");
                 }
 
@@ -84,31 +110,55 @@ class CompraService
                 ];
             }
 
+            $fechaEmision = $fecha ? Carbon::parse($fecha)->toDateString() : Carbon::today()->toDateString();
+
             $compra = Compra::create([
-                'proveedor_id' => $proveedorId,
+                'proveedor_id' => $proveedorActivo->id,
                 'usuario_id' => $usuarioId,
-                'fecha' => $fecha ? Carbon::parse($fecha)->toDateString() : Carbon::today()->toDateString(),
+                'folio' => $this->generarFolioCompra($fechaEmision),
+                'fecha' => $fechaEmision,
                 'estado' => 'PENDIENTE',
                 'total' => round($totalCompra, 2),
+                'observaciones' => $observaciones !== null && trim($observaciones) !== '' ? trim($observaciones) : null,
             ]);
 
             foreach ($detallesParaInsertar as $detalle) {
                 $compra->detalles()->create($detalle);
             }
 
+            app(BitacoraService::class)->registrar(
+                $usuarioId,
+                'COMPRAS',
+                'CREAR_ORDEN',
+                "Orden de compra {$compra->folio} registrada.",
+                [
+                    'compra_id' => $compra->id,
+                    'folio' => $compra->folio,
+                    'proveedor_id' => $compra->proveedor_id,
+                    'total' => (float) $compra->total,
+                ]
+            );
+
             return $compra->load(['detalles.medicamento', 'proveedor', 'usuario']);
         });
     }
 
     /**
+     * Calcula la cantidad física recibida (excluyendo recepciones rechazadas) para un renglón.
+     */
+    public function obtenerCantidadRecibidaPorDetalle(DetalleCompra $detalle): int
+    {
+        return (int) DetalleRecepcion::where('detalle_compra_id', $detalle->id)
+            ->whereHas('recepcion', fn ($query) => $query->where('estado', '!=', 'RECHAZADO'))
+            ->sum('cantidad_recibida');
+    }
+
+    /**
      * Calcula la cantidad física pendiente de recibir para un renglón de orden de compra.
-     *
-     * @param DetalleCompra $detalle
-     * @return int
      */
     public function obtenerCantidadPendientePorDetalle(DetalleCompra $detalle): int
     {
-        $recibido = (int) DetalleRecepcion::where('detalle_compra_id', $detalle->id)->sum('cantidad_recibida');
+        $recibido = $this->obtenerCantidadRecibidaPorDetalle($detalle);
 
         return max(0, (int) $detalle->cantidad_solicitada - $recibido);
     }
@@ -116,7 +166,6 @@ class CompraService
     /**
      * Reevalúa y actualiza de forma coherente el estado de la compra según las cantidades recibidas.
      *
-     * @param Compra $compra
      * @return string Estado resultante ('PENDIENTE', 'PARCIAL', 'RECIBIDA', 'CANCELADA')
      */
     public function actualizarEstadoCompra(Compra $compra): string
@@ -125,7 +174,13 @@ class CompraService
             return 'CANCELADA';
         }
 
-        $detalles = $compra->detalles()->with('detallesRecepcion')->get();
+        $detalles = $compra->detalles()->with([
+            'detallesRecepcion' => fn ($query) => $query->whereHas(
+                'recepcion',
+                fn ($recepcionQuery) => $recepcionQuery->where('estado', '!=', 'RECHAZADO')
+            ),
+        ])->get();
+
         if ($detalles->isEmpty()) {
             return $compra->estado;
         }
@@ -159,32 +214,70 @@ class CompraService
     }
 
     /**
-     * Cancela una orden de compra siempre que no haya tenido recepciones físicas previas.
-     *
-     * @param Compra|int $compra
-     * @param User|int $usuario
-     * @param string $motivo
-     * @return Compra
+     * Cancela una orden de compra siempre que no haya tenido recepciones aceptadas previas.
      *
      * @throws CompraException
      */
     public function cancelarCompra(Compra|int $compra, User|int $usuario, string $motivo): Compra
     {
-        $compraModel = $compra instanceof Compra ? $compra : Compra::findOrFail($compra);
+        $compraId = $compra instanceof Compra ? $compra->id : $compra;
+        $usuarioId = $usuario instanceof User ? $usuario->id : $usuario;
+        $motivoLimpio = trim($motivo);
 
-        if ($compraModel->estado === 'CANCELADA') {
-            throw new CompraException("La orden de compra #{$compraModel->id} ya se encuentra cancelada.");
+        if ($motivoLimpio === '') {
+            throw new InvalidArgumentException('Debe especificarse un motivo para cancelar la orden de compra.');
         }
 
-        if ($compraModel->estado === 'RECIBIDA' || $compraModel->estado === 'PARCIAL') {
-            throw new CompraException(
-                "No se puede cancelar la orden de compra #{$compraModel->id} porque ya cuenta con mercancía recibida."
+        return DB::transaction(function () use ($compraId, $usuarioId, $motivoLimpio): Compra {
+            /** @var Compra $compraModel */
+            $compraModel = Compra::where('id', $compraId)->lockForUpdate()->firstOrFail();
+
+            if ($compraModel->estado === 'CANCELADA') {
+                throw new CompraException("La orden de compra #{$compraModel->id} ya se encuentra cancelada.");
+            }
+
+            if ($compraModel->estado === 'RECIBIDA' || $compraModel->estado === 'PARCIAL') {
+                throw new CompraException(
+                    "No se puede cancelar la orden de compra #{$compraModel->id} porque ya cuenta con mercancía recibida."
+                );
+            }
+
+            $tieneRecepcionesValidas = $compraModel->recepciones()
+                ->where('estado', '!=', 'RECHAZADO')
+                ->exists();
+
+            if ($tieneRecepcionesValidas) {
+                throw new CompraException(
+                    "No se puede cancelar la orden de compra #{$compraModel->id} porque tiene recepciones registradas."
+                );
+            }
+
+            $compraModel->estado = 'CANCELADA';
+            $compraModel->motivo_cancelacion = $motivoLimpio;
+            $compraModel->save();
+
+            app(BitacoraService::class)->registrar(
+                $usuarioId,
+                'COMPRAS',
+                'CANCELAR_ORDEN',
+                "Orden de compra {$compraModel->folio} cancelada.",
+                [
+                    'compra_id' => $compraModel->id,
+                    'motivo' => $motivoLimpio,
+                ]
             );
-        }
 
-        $compraModel->estado = 'CANCELADA';
-        $compraModel->save();
+            return $compraModel;
+        });
+    }
 
-        return $compraModel;
+    protected function generarFolioCompra(string $fecha): string
+    {
+        $fechaCompacta = Carbon::parse($fecha)->format('Ymd');
+        do {
+            $folio = 'OC-'.$fechaCompacta.'-'.strtoupper(Str::random(6));
+        } while (Compra::where('folio', $folio)->exists());
+
+        return $folio;
     }
 }

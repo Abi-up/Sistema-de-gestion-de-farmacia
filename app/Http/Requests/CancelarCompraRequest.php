@@ -8,7 +8,13 @@ class CancelarCompraRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('compras.gestionar') ?? false;
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return config('auth.validation_messages', []);
     }
 
     /**
@@ -17,7 +23,7 @@ class CancelarCompraRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'motivo' => ['required', 'string', 'max:500'],
+            'motivo' => ['required', 'string', 'min:5', 'max:500'],
         ];
     }
 }
