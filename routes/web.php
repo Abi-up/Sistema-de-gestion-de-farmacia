@@ -8,7 +8,9 @@ use App\Http\Controllers\TrabajadorController;
 use App\Models\User;
 use App\Http\Controllers\CatalogoPublicoController;
 use App\Http\Controllers\CompraController;
+use App\Http\Controllers\LoteController;
 use App\Http\Controllers\MedicamentoController;
+use App\Http\Controllers\RecepcionController;
 use App\Http\Controllers\InventarioController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +60,12 @@ Route::middleware('portal:TRABAJADOR')->group(function (): void {
         Route::post('/compras', [CompraController::class, 'store'])->middleware('permiso:compras.gestionar')->name('compras.store');
         Route::get('/compras/{compra}', [CompraController::class, 'show'])->whereNumber('compra')->middleware('permiso:compras.consultar')->name('compras.show');
         Route::post('/compras/{compra}/cancelar', [CompraController::class, 'cancelar'])->whereNumber('compra')->middleware('permiso:compras.gestionar')->name('compras.cancelar');
+        Route::get('/recepciones', [RecepcionController::class, 'index'])->middleware('permiso:compras.consultar')->name('recepciones.index');
+        Route::get('/compras/{compra}/recepciones/create', [RecepcionController::class, 'create'])->whereNumber('compra')->middleware('permiso:compras.gestionar')->name('recepciones.create');
+        Route::post('/compras/{compra}/recepciones', [RecepcionController::class, 'store'])->whereNumber('compra')->middleware('permiso:compras.gestionar')->name('recepciones.store');
+        Route::get('/recepciones/{recepcion}', [RecepcionController::class, 'show'])->whereNumber('recepcion')->middleware('permiso:compras.consultar')->name('recepciones.show');
+        Route::get('/lotes', [LoteController::class, 'index'])->middleware('permiso:inventario.consultar')->name('lotes.index');
+        Route::get('/lotes/{lote}', [LoteController::class, 'show'])->whereNumber('lote')->middleware('permiso:inventario.consultar')->name('lotes.show');
         Route::get('/inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar')->name('inventario.index');
     });
     Route::view('/dashboard', 'dashboard')->middleware('permiso:dashboard.consultar')->name('dashboard');

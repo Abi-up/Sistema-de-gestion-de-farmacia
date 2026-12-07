@@ -3,11 +3,13 @@
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\LaboratorioController;
+use App\Http\Controllers\LoteController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\PresentacionController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\MedicamentoController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\RecepcionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -41,5 +43,11 @@ Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
     Route::get('compras/{compra}', [CompraController::class, 'show'])->whereNumber('compra')->middleware('permiso:compras.consultar');
     Route::post('compras', [CompraController::class, 'store'])->middleware('permiso:compras.gestionar');
     Route::post('compras/{compra}/cancelar', [CompraController::class, 'cancelar'])->whereNumber('compra')->middleware('permiso:compras.gestionar');
+    Route::get('recepciones', [RecepcionController::class, 'index'])->middleware('permiso:compras.consultar');
+    Route::get('recepciones/pendientes', [RecepcionController::class, 'pendientes'])->middleware('permiso:compras.consultar');
+    Route::get('recepciones/{recepcion}', [RecepcionController::class, 'show'])->whereNumber('recepcion')->middleware('permiso:compras.consultar');
+    Route::post('compras/{compra}/recepciones', [RecepcionController::class, 'store'])->whereNumber('compra')->middleware('permiso:compras.gestionar');
+    Route::get('lotes', [LoteController::class, 'index'])->middleware('permiso:inventario.consultar');
+    Route::get('lotes/{lote}', [LoteController::class, 'show'])->whereNumber('lote')->middleware('permiso:inventario.consultar');
     Route::get('inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar');
 });
