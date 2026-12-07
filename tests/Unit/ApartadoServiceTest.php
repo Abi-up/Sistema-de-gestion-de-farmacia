@@ -118,7 +118,7 @@ class ApartadoServiceTest extends TestCase
             ['medicamento_id' => $this->medLibre->id, 'cantidad' => 6],
         ]);
 
-        $this->assertSame(Apartado::ESTADO_VIGENTE, $apartado->estado);
+        $this->assertSame(Apartado::ESTADO_PENDIENTE, $apartado->estado);
         // El inventario físico NO se descuenta al crear el apartado
         $this->assertSame(10, $loteApto->fresh()->cantidad_disponible);
         $this->assertSame(10, $this->disponibilidadService->obtenerStockApto($this->medLibre));
@@ -178,15 +178,19 @@ class ApartadoServiceTest extends TestCase
         $apartado = $this->apartadoService->crearApartado($this->clienteA, [
             ['medicamento_id' => $this->medReceta->id, 'cantidad' => 4],
         ]);
+        $almacen = User::factory()->create(['usuario' => 'almacen_ap']);
+        $almacen->roles()->attach(Rol::where('nombre', 'Encargado de inventario')->firstOrFail());
+        $this->apartadoService->iniciarPreparacion($apartado, $almacen);
+        $this->apartadoService->marcarListoParaRecoger($apartado, $almacen);
 
-        // 1. Intentar entregar sin receta debe fallar y mantener el apartado VIGENTE
+        // 1. Intentar entregar sin receta debe fallar y mantener el apartado LISTO_PARA_RECOGER
         try {
             $this->apartadoService->entregarApartado($apartado, $this->cajero, []);
             $this->fail('Se esperaba RecetaException al entregar medicamento con receta sin prescripción');
         } catch (RecetaException) {
         }
 
-        $this->assertSame(Apartado::ESTADO_VIGENTE, $apartado->fresh()->estado);
+        $this->assertSame(Apartado::ESTADO_LISTO_PARA_RECOGER, $apartado->fresh()->estado);
         $this->assertNull($apartado->fresh()->venta_id);
         $this->assertSame(3, $loteProximo->fresh()->cantidad_disponible);
 
@@ -227,6 +231,10 @@ class ApartadoServiceTest extends TestCase
         $apartado = $this->apartadoService->crearApartado($this->clienteA, [
             ['medicamento_id' => $this->medLibre->id, 'cantidad' => 5],
         ]);
+        $almacen = User::factory()->create(['usuario' => 'almacen_ap_roll']);
+        $almacen->roles()->attach(Rol::where('nombre', 'Encargado de inventario')->firstOrFail());
+        $this->apartadoService->iniciarPreparacion($apartado, $almacen);
+        $this->apartadoService->marcarListoParaRecoger($apartado, $almacen);
 
         // Simular que el lote pasó a cuarentena antes de la entrega
         $lote->update(['estado' => 'CUARENTENA']);
@@ -237,7 +245,7 @@ class ApartadoServiceTest extends TestCase
         } catch (StockInsuficienteException) {
         }
 
-        $this->assertSame(Apartado::ESTADO_VIGENTE, $apartado->fresh()->estado);
+        $this->assertSame(Apartado::ESTADO_LISTO_PARA_RECOGER, $apartado->fresh()->estado);
         $this->assertNull($apartado->fresh()->venta_id);
     }
 

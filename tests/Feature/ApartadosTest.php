@@ -114,20 +114,22 @@ class ApartadosTest extends MedicamentoTestCase
         $this->get(route('gestion.apartados.index'))->assertForbidden();
         $this->postJson("/api/apartados/{$apartado->id}/entregar")->assertForbidden();
 
-        // Encargado de inventario puede consultar y gestionar, pero NO entregar ventas
+        // Encargado de inventario puede consultar, preparar y gestionar, pero NO entregar ventas
         $this->actingAs($almacen);
         $this->get(route('gestion.apartados.index'))->assertOk()->assertSee($apartado->folio);
         $this->postJson("/api/apartados/{$apartado->id}/entregar")->assertForbidden();
+        $this->post(route('gestion.apartados.preparar', $apartado->id))->assertRedirect();
+        $this->post(route('gestion.apartados.listo', $apartado->id))->assertRedirect();
 
-        // Cajero puede consultar y entregar, pero NO cancelar administrativamente ni ejecutar vencimientos
+        // Cajero puede consultar y entregar, pero NO preparar ni cancelar administrativamente ni ejecutar vencimientos
         $this->actingAs($cajero);
         $this->get(route('gestion.apartados.show', $apartado->id))->assertOk()->assertSee($apartado->folio);
         $this->postJson("/api/apartados/{$apartado->id}/cancelar", ['motivo' => 'Sin permiso'])->assertForbidden();
         $this->postJson('/api/apartados/vencer-expirados')->assertForbidden();
 
-        // Entrega sin receta debe fallar (422) y conservar apartado VIGENTE
+        // Entrega sin receta debe fallar (422) y conservar apartado LISTO_PARA_RECOGER
         $this->postJson("/api/apartados/{$apartado->id}/entregar", [])->assertUnprocessable();
-        $this->assertSame(Apartado::ESTADO_VIGENTE, $apartado->fresh()->estado);
+        $this->assertSame(Apartado::ESTADO_LISTO_PARA_RECOGER, $apartado->fresh()->estado);
 
         $receta = app(RecetaService::class)->registrarReceta([
             'folio' => 'REC-WEB-900',
