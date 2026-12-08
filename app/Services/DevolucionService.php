@@ -34,25 +34,23 @@ class DevolucionService
 
     public function __construct(
         protected InventarioService $inventarioService
-    ) {
-    }
+    ) {}
 
     /**
      * Procesa una devolución de venta validando límites exactos por lote,
      * canalización a inventario o merma y transición de estado de la venta.
      *
-     * @param Venta|int $venta Venta original.
-     * @param User|int $usuario Usuario que procesa la devolución.
-     * @param string $motivo Causa global de la devolución.
+     * @param  Venta|int  $venta  Venta original.
+     * @param  User|int  $usuario  Usuario que procesa la devolución.
+     * @param  string  $motivo  Causa global de la devolución.
      * @param array<int, array{
      *     venta_lote_id: int,
      *     cantidad: int,
      *     motivo?: string|null,
      *     destino_producto: string
      * }> $partidasDevueltas Renglones a devolver.
-     * @param string|null $observaciones Observaciones adicionales.
-     * @param string $estado 'PROCESADA' o 'APROBADA'
-     * @return Devolucion
+     * @param  string|null  $observaciones  Observaciones adicionales.
+     * @param  string  $estado  'PROCESADA' o 'APROBADA'
      *
      * @throws DevolucionException
      * @throws InvalidArgumentException
@@ -65,7 +63,7 @@ class DevolucionService
         ?string $observaciones = null,
         string $estado = 'PROCESADA'
     ): Devolucion {
-        if (!in_array($estado, self::ESTADOS_PERMITIDOS, true)) {
+        if (! in_array($estado, self::ESTADOS_PERMITIDOS, true)) {
             throw new InvalidArgumentException("Estado de devolución inválido: '{$estado}'.");
         }
 
@@ -119,9 +117,9 @@ class DevolucionService
                     throw new InvalidArgumentException("La cantidad devuelta en la partida #{$indice} debe ser mayor a cero.");
                 }
 
-                if (!in_array($destino, self::DESTINOS_PERMITIDOS, true)) {
+                if (! in_array($destino, self::DESTINOS_PERMITIDOS, true)) {
                     throw new InvalidArgumentException(
-                        "Destino de producto inválido en la partida #{$indice}: '{$destino}'. Valores permitidos: " . implode(', ', self::DESTINOS_PERMITIDOS)
+                        "Destino de producto inválido en la partida #{$indice}: '{$destino}'. Valores permitidos: ".implode(', ', self::DESTINOS_PERMITIDOS)
                     );
                 }
 
@@ -131,7 +129,7 @@ class DevolucionService
                     ->lockForUpdate()
                     ->first();
 
-                if (!$ventaLote || $ventaLote->detalleVenta->venta_id !== $ventaBloqueada->id) {
+                if (! $ventaLote || $ventaLote->detalleVenta->venta_id !== $ventaBloqueada->id) {
                     throw new DevolucionException(
                         "El registro de venta-lote ID {$ventaLoteId} no pertenece a la venta #{$ventaBloqueada->folio}."
                     );
@@ -163,8 +161,8 @@ class DevolucionService
                 if (in_array($estado, ['PROCESADA', 'APROBADA'], true)) {
                     if ($destino === 'REINGRESADO_INVENTARIO') {
                         $lote = $ventaLote->lote;
-                        if (!$lote) {
-                            throw new DevolucionException("No se encontró el lote físico correspondiente a la venta.");
+                        if (! $lote) {
+                            throw new DevolucionException('No se encontró el lote físico correspondiente a la venta.');
                         }
 
                         // No reingresar al inventario vendible si el lote ya venció o está en cuarentena
@@ -175,9 +173,9 @@ class DevolucionService
                             );
                         }
 
-                        if ($lote->estado === 'CUARENTENA') {
+                        if (! in_array($lote->estado, ['DISPONIBLE', 'POR_CADUCAR', 'AGOTADO'], true)) {
                             throw new DevolucionException(
-                                "El lote '{$lote->numero_lote}' está en CUARENTENA y no admite reingresos directos a stock vendible."
+                                "El lote '{$lote->numero_lote}' no admite reingresos directos a stock vendible (estado: {$lote->estado})."
                             );
                         }
 
@@ -201,15 +199,14 @@ class DevolucionService
                 $this->actualizarEstadoVentaPorDevolucion($ventaBloqueada);
             }
 
+            app(BitacoraService::class)->registrar($usuarioModel, 'DEVOLUCIONES', 'REGISTRAR', "Devolución de venta {$ventaBloqueada->folio} registrada.", ['devolucion_id' => $devolucion->id, 'estado' => $estado]);
+
             return $devolucion->load(['detalles.ventaLote.lote', 'usuario', 'venta']);
         });
     }
 
     /**
      * Determina si la venta fue devuelta de forma parcial o total y actualiza su estado.
-     *
-     * @param Venta $venta
-     * @return void
      */
     protected function actualizarEstadoVentaPorDevolucion(Venta $venta): void
     {

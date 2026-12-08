@@ -18,6 +18,9 @@ class Devolucion extends Model
      */
     protected $table = 'devoluciones';
 
+    /** @var array<int, string> */
+    protected $hidden = ['token_operacion', 'huella_operacion'];
+
     /**
      * Atributos asignables en masa.
      *
