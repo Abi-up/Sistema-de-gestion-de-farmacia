@@ -63,7 +63,7 @@ class Lote extends Model
     public function scopeVendibles(Builder $query): Builder
     {
         return $query->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])
-            ->where('fecha_caducidad', '>', today()->toDateString())
+            ->whereDate('fecha_caducidad', '>', today()->toDateString())
             ->where('cantidad_disponible', '>', 0);
     }
 
