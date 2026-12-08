@@ -20,6 +20,9 @@ class Venta extends Model
      */
     protected $table = 'ventas';
 
+    /** @var array<int, string> */
+    protected $hidden = ['token_operacion', 'huella_operacion'];
+
     /**
      * Atributos asignables en masa.
      *

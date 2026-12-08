@@ -20,24 +20,22 @@ class VentaService
     public function __construct(
         protected InventarioService $inventarioService,
         protected RecetaService $recetaService
-    ) {
-    }
+    ) {}
 
     /**
      * Procesa y registra una venta garantizando asignación FEFO, descuentos de stock atómicos,
      * cálculo de importes en el servidor y validación regulatoria de recetas.
      *
-     * @param User|int $usuario Usuario o cajero responsable.
+     * @param  User|int  $usuario  Usuario o cajero responsable.
      * @param array<int, array{
      *     medicamento_id: int,
      *     cantidad: int,
      *     precio_unitario: float|int|string,
      *     descuento?: float|int|string|null
      * }> $items Renglones de productos a vender.
-     * @param array<int, int> $recetaIds IDs de recetas médicas adjuntadas.
-     * @param float $descuentoGlobal Descuento global aplicado a la venta.
-     * @param float $tasaImpuesto Tasa de impuesto (ej. 0.16 para 16% o 0.0 para medicamentos exentos).
-     * @return Venta
+     * @param  array<int, int>  $recetaIds  IDs de recetas médicas adjuntadas.
+     * @param  float  $descuentoGlobal  Descuento global aplicado a la venta.
+     * @param  float  $tasaImpuesto  Tasa de impuesto (ej. 0.16 para 16% o 0.0 para medicamentos exentos).
      *
      * @throws VentaException
      * @throws StockInsuficienteException
@@ -48,7 +46,8 @@ class VentaService
         array $items,
         array $recetaIds = [],
         float $descuentoGlobal = 0.0,
-        float $tasaImpuesto = 0.0
+        float $tasaImpuesto = 0.0,
+        ?int $excluirApartadoId = null
     ): Venta {
         if (empty($items)) {
             throw new InvalidArgumentException('La venta debe contener al menos un medicamento.');
@@ -59,16 +58,18 @@ class VentaService
             throw new VentaException("El usuario '{$usuarioModel->usuario}' no está activo para registrar ventas.");
         }
 
-        // 1. Validar recetas médicas obligatorias para medicamentos controlados
-        $this->recetaService->validarRecetaParaVenta($items, $recetaIds);
-
         return DB::transaction(function () use (
             $usuarioModel,
             $items,
             $recetaIds,
             $descuentoGlobal,
-            $tasaImpuesto
+            $tasaImpuesto,
+            $excluirApartadoId
         ): Venta {
+            $medicamentos = Medicamento::whereIn('id', array_column($items, 'medicamento_id'))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $this->recetaService->validarRecetaParaVenta($items, $recetaIds);
+            $disponibilidad = app(DisponibilidadApartadoService::class);
             $folio = $this->generarFolioVenta();
 
             /** @var Venta $venta */
@@ -105,22 +106,22 @@ class VentaService
                 }
 
                 /** @var Medicamento|null $medicamento */
-                $medicamento = Medicamento::find($medicamentoId);
-                if (!$medicamento || !$medicamento->activo) {
+                $medicamento = $medicamentos->get($medicamentoId);
+                if (! $medicamento || ! $medicamento->activo) {
                     throw new VentaException("El medicamento con ID {$medicamentoId} no existe o no está activo para venta.");
                 }
 
                 // 2. Buscar lotes disponibles con estrategia FEFO aplicando bloqueo pesimista
                 $lotes = Lote::where('medicamento_id', $medicamento->id)
                     ->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])
-                    ->where('fecha_caducidad', '>', Carbon::today())
+                    ->whereDate('fecha_caducidad', '>', Carbon::today())
                     ->where('cantidad_disponible', '>', 0)
                     ->orderBy('fecha_caducidad', 'asc')
                     ->orderBy('id', 'asc')
                     ->lockForUpdate()
                     ->get();
 
-                $stockTotalDisponible = $lotes->sum('cantidad_disponible');
+                $stockTotalDisponible = $disponibilidad->obtenerDisponibleParaApartarBloqueado($medicamento->id, $excluirApartadoId);
                 if ($stockTotalDisponible < $cantidadSolicitada) {
                     throw new StockInsuficienteException(
                         "Stock insuficiente para '{$medicamento->nombre}'. Solicitado: {$cantidadSolicitada}, Disponible: {$stockTotalDisponible}."
@@ -128,6 +129,9 @@ class VentaService
                 }
 
                 $subtotalLineaBruto = round($cantidadSolicitada * $precioUnitario, 2);
+                if ($subtotalLineaBruto > 99999999.99) {
+                    throw new VentaException('El importe de una partida supera el límite permitido.');
+                }
                 $descuentoLineaEfectivo = min($descuentoLinea, $subtotalLineaBruto);
                 $subtotalLineaNeto = round($subtotalLineaBruto - $descuentoLineaEfectivo, 2);
 
@@ -176,10 +180,14 @@ class VentaService
             }
 
             // 4. Cálculo final de importes en el servidor
-            $descuentoTotal = round($descuentoLineasAcumulado + max(0.0, $descuentoGlobal), 2);
+            $descuentoTotal = min($subtotalBrutoAcumulado, round($descuentoLineasAcumulado + max(0.0, $descuentoGlobal), 2));
             $baseImponible = max(0.00, round($subtotalBrutoAcumulado - $descuentoTotal, 2));
             $impuestos = round($baseImponible * max(0.0, $tasaImpuesto), 2);
             $totalFinal = round($baseImponible + $impuestos, 2);
+
+            if ($subtotalBrutoAcumulado > 99999999.99 || $totalFinal > 99999999.99) {
+                throw new VentaException('El importe supera el límite permitido por ticket.');
+            }
 
             $venta->subtotal = $subtotalBrutoAcumulado;
             $venta->descuento = $descuentoTotal;
@@ -188,9 +196,11 @@ class VentaService
             $venta->save();
 
             // 5. Vincular recetas médicas aportadas
-            if (!empty($recetaIds)) {
+            if (! empty($recetaIds)) {
                 $this->recetaService->asociarRecetasAVenta($venta, $recetaIds);
             }
+
+            app(BitacoraService::class)->registrar($usuarioModel, 'VENTAS', 'CREAR', "Venta {$venta->folio} registrada.", ['venta_id' => $venta->id]);
 
             return $venta->load(['detalles.ventasLotes.lote', 'detalles.medicamento', 'recetas', 'usuario']);
         });
@@ -199,10 +209,6 @@ class VentaService
     /**
      * Cancela una venta previamente completada y reintegra el stock a sus respectivos lotes.
      *
-     * @param Venta|int $venta
-     * @param User|int $usuario
-     * @param string $motivo
-     * @return Venta
      *
      * @throws VentaException
      */
@@ -246,14 +252,14 @@ class VentaService
             $ventaBloqueada->estado = 'CANCELADA';
             $ventaBloqueada->save();
 
+            app(BitacoraService::class)->registrar($usuarioModel, 'VENTAS', 'CANCELAR', "Venta {$ventaBloqueada->folio} cancelada.", ['venta_id' => $ventaBloqueada->id, 'motivo' => $motivo]);
+
             return $ventaBloqueada;
         });
     }
 
     /**
      * Genera un folio único consecutivo para el ticket de venta.
-     *
-     * @return string
      */
     protected function generarFolioVenta(): string
     {

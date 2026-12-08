@@ -6,9 +6,16 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class ProcesarVentaRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (! $this->is('api/*') && is_numeric($this->input('porcentaje_impuesto'))) {
+            $this->merge(['tasa_impuesto' => (float) $this->input('porcentaje_impuesto') / 100]);
+        }
+    }
+
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('ventas.gestionar') ?? false;
     }
 
     /**
@@ -17,15 +24,17 @@ class ProcesarVentaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.medicamento_id' => ['required', 'integer', 'exists:medicamentos,id'],
-            'items.*.cantidad' => ['required', 'integer', 'min:1'],
-            'items.*.precio_unitario' => ['required', 'numeric', 'min:0'],
-            'items.*.descuento' => ['nullable', 'numeric', 'min:0'],
-            'receta_ids' => ['nullable', 'array'],
-            'receta_ids.*' => ['integer', 'exists:recetas,id'],
-            'descuento_global' => ['nullable', 'numeric', 'min:0'],
+            'token_operacion' => [$this->is('api/*') ? 'nullable' : 'required', 'uuid'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.medicamento_id' => ['required', 'integer', 'distinct', 'exists:medicamentos,id'],
+            'items.*.cantidad' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'items.*.precio_unitario' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'items.*.descuento' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'receta_ids' => ['nullable', 'array', 'max:100'],
+            'receta_ids.*' => ['integer', 'distinct', 'exists:recetas,id'],
+            'descuento_global' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'tasa_impuesto' => ['nullable', 'numeric', 'min:0', 'max:1'],
+            'porcentaje_impuesto' => ['nullable', 'numeric', 'between:0,100'],
         ];
     }
 }

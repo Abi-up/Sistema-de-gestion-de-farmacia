@@ -18,19 +18,14 @@ class ApartadoService
     public function __construct(
         protected DisponibilidadApartadoService $disponibilidadService,
         protected VentaService $ventaService
-    ) {
-    }
+    ) {}
 
     /**
      * Crea un apartado de medicamentos en estado PENDIENTE para un cliente autenticado y activo,
      * bloqueando filas clave para evitar sobreapartados por concurrencia.
      * No descuenta existencias físicas.
      *
-     * @param User|int $cliente
-     * @param array<int, array{medicamento_id: int, cantidad: int}> $partidas
-     * @param string|null $observaciones
-     * @param string|null $tokenOperacion
-     * @return Apartado
+     * @param  array<int, array{medicamento_id: int, cantidad: int}>  $partidas
      *
      * @throws ApartadoException
      * @throws InvalidArgumentException
@@ -560,7 +555,7 @@ class ApartadoService
      * Entrega un apartado LISTO_PARA_RECOGER (o legado VIGENTE) generando la venta real mediante VentaService
      * (FEFO + recetas + Kardex) dentro de una única transacción atómica.
      *
-     * @param array<int, int> $recetaIds
+     * @param  array<int, int>  $recetaIds
      *
      * @throws ApartadoException
      */
@@ -658,7 +653,8 @@ class ApartadoService
                     $itemsVenta,
                     $recetaIds,
                     $descuentoGlobal,
-                    $tasaImpuesto
+                    $tasaImpuesto,
+                    $apartadoBloqueado->id
                 );
 
                 $estadoAnterior = $apartadoBloqueado->estado;

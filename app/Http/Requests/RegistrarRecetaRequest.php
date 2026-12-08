@@ -8,7 +8,7 @@ class RegistrarRecetaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('recetas.gestionar') ?? false;
     }
 
     /**
@@ -22,8 +22,8 @@ class RegistrarRecetaRequest extends FormRequest
             'cedula_profesional' => ['required', 'string', 'max:50'],
             'fecha_emision' => ['required', 'date', 'before_or_equal:today'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
-            'detalles' => ['required', 'array', 'min:1'],
-            'detalles.*.medicamento_id' => ['required', 'integer', 'exists:medicamentos,id'],
+            'detalles' => ['required', 'array', 'min:1', 'max:100'],
+            'detalles.*.medicamento_id' => ['required', 'integer', 'distinct', 'exists:medicamentos,id'],
             'detalles.*.dosis' => ['required', 'string', 'max:100'],
             'detalles.*.frecuencia' => ['required', 'string', 'max:100'],
             'detalles.*.duracion' => ['required', 'string', 'max:100'],
