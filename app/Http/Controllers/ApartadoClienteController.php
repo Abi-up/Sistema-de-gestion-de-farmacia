@@ -63,7 +63,7 @@ class ApartadoClienteController extends Controller
 
         $productos = Medicamento::query()
             ->publicables()
-            ->with(['presentacion:id,nombre', 'categoria:id,nombre', 'marca:id,nombre', 'laboratorio:id,nombre'])
+            ->with(['presentacion:id,nombre,activo', 'categoria:id,nombre,activo', 'marca:id,nombre,activo', 'laboratorio:id,nombre,activo'])
             ->orderBy('nombre')
             ->orderBy('id')
             ->get();

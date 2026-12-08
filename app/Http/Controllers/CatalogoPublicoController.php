@@ -39,8 +39,8 @@ class CatalogoPublicoController extends Controller
     public function show(int $id): View
     {
         $product = Medicamento::query()->publicables()
-            ->select(['id', 'nombre', 'principio_activo', 'descripcion', 'precio_venta', 'presentacion_id', 'requiere_receta', 'categoria_id', 'marca_id', 'laboratorio_id'])
-            ->with('presentacion:id,nombre')->findOrFail($id);
+            ->select(['id', 'nombre', 'principio_activo', 'descripcion', 'precio_venta', 'presentacion_id', 'requiere_receta', 'activo', 'categoria_id', 'marca_id', 'laboratorio_id'])
+            ->with('presentacion:id,nombre,activo')->findOrFail($id);
 
         $disponibleParaApartar = $this->disponibilidadService->obtenerDisponibleParaApartar($product);
 
