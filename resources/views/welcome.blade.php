@@ -45,14 +45,6 @@
             </svg>
             <span>Explorar Medicamentos</span>
           </a>
-
-          <a href="#servicios" 
-             class="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl font-semibold text-sm bg-white dark:bg-[#0d1e2b] text-[#022b3a] dark:text-[#bfdbf7] border border-[#e8eff5] dark:border-[#1a3549] hover:bg-[#bfdbf7]/20 transition-all">
-            <svg class="w-5 h-5 text-[#1f7a8c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-            <span>Subir Receta Médica</span>
-          </a>
         </div>
 
         {{-- Métricas de Confianza (Números Tabulares) --}}
@@ -278,10 +270,10 @@
 {{-- 5. Ubicación y Contacto de Urgencia --}}
 <section id="contacto" class="py-14 bg-[#f4f7f9] dark:bg-[#08141d] border-t border-[#e8eff5] dark:border-[#1a3549]">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+    <div class="grid grid-cols-1 gap-8 items-center">
       
       <div>
-        <span class="text-xs font-bold text-[#1f7a8c] uppercase tracking-wider">Red de Farmacias</span>
+        <span class="text-xs font-bold text-[#1f7a8c] uppercase tracking-wider">Atención en farmacia</span>
         <h2 class="font-brand font-bold text-2xl sm:text-3xl text-[#022b3a] dark:text-white mt-1">Sede Central y Turno Nocturno</h2>
         <p class="text-xs sm:text-sm text-[#526e7d] dark:text-[#a1b8c7] mt-2 leading-relaxed">
           Ventanilla de guardia sanitaria disponible toda la noche para urgencias con prescripción médica.
@@ -311,22 +303,7 @@
         </div>
       </div>
 
-      <div class="rounded-2xl overflow-hidden border border-[#e8eff5] dark:border-[#1a3549] bg-white dark:bg-[#0d1e2b] p-6 shadow-clinical-sm">
-        <h3 class="font-bold text-base text-[#022b3a] dark:text-white mb-2">Consulta de Stock Inmediata</h3>
-        <p class="text-xs text-[#526e7d] dark:text-[#a1b8c7] mb-4">
-          Ingresa el nombre o principio activo del medicamento para verificar su disponibilidad inmediata en nuestra farmacia.
-        </p>
 
-        <form method="GET" action="{{ route('catalogo.index') }}" class="space-y-3">
-          <div>
-            <label for="consulta-catalogo" class="block text-xs font-semibold text-[#022b3a] dark:text-white mb-1">Nombre del Medicamento</label>
-            <input id="consulta-catalogo" name="q" type="text" maxlength="150" placeholder="Ej: Metformina, Salbutamol, Losartán..." class="w-full text-xs rounded-xl px-3.5 py-2.5 bg-[#f4f7f9] dark:bg-[#132838] border border-[#e8eff5] dark:border-[#1a3549] text-[#022b3a] dark:text-white focus:outline-none focus:border-[#1f7a8c]">
-          </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl font-semibold text-xs bg-[#1f7a8c] hover:bg-[#175f6d] text-white transition-all shadow-clinical-sm">
-            Verificar Existencia en Turno
-          </button>
-        </form>
-      </div>
 
     </div>
   </div>

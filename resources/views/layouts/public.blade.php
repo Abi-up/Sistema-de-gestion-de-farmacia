@@ -57,21 +57,21 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
       {{-- Fila 1: Logotipo, Razón Social, Acciones y Acceso --}}
-      <div class="h-16 flex items-center justify-between gap-4">
+      <div class="min-h-16 flex items-center justify-between gap-2 py-2 sm:py-0">
         
         {{-- Logotipo y Razón Social --}}
-        <a href="{{ url('/') }}" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 rounded-xl bg-[#022b3a] dark:bg-[#1f7a8c] flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105">
+        <a href="{{ url('/') }}" class="flex items-center gap-2 sm:gap-3 group">
+          <div class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-[#022b3a] dark:bg-[#1f7a8c] flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105">
             {{-- Icono Cruz Clínica SVG (Sin Emojis) --}}
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
             </svg>
           </div>
           <div class="flex flex-col">
-            <span class="font-brand font-bold text-xl sm:text-2xl text-[#022b3a] dark:text-[#ffffff] leading-tight tracking-tight">
+            <span class="font-brand font-bold text-lg sm:text-2xl whitespace-nowrap text-[#022b3a] dark:text-[#ffffff] leading-tight tracking-tight">
               Vitalis <span class="text-[#1f7a8c] dark:text-[#bfdbf7]">PharmaSys</span>
             </span>
-            <span class="text-[11px] font-semibold text-[#526e7d] dark:text-[#a1b8c7] tracking-wider uppercase -mt-0.5">
+            <span class="hidden sm:block text-[11px] font-semibold text-[#526e7d] dark:text-[#a1b8c7] tracking-wider uppercase -mt-0.5">
               Farmacia & Dispensación Clínica
             </span>
           </div>
@@ -85,7 +85,7 @@
         </div>
 
         {{-- Acciones Derecha: Selector de Modo Claro/Oscuro y Botón Iniciar Sesión --}}
-        <div class="flex items-center gap-3">
+        <div class="flex shrink-0 items-center gap-1 sm:gap-3">
           
           {{-- Interruptor Modo Claro / Modo Oscuro --}}
           <button type="button" 
@@ -104,11 +104,11 @@
 
           {{-- Botón Iniciar Sesión (Según Boceto 3) --}}
           <a href="{{ route('clientes.login') }}"
-             class="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-[#1f7a8c] hover:bg-[#175f6d] text-white shadow-clinical-sm transition-all">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+             class="inline-flex items-center gap-2 px-3 sm:px-5 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-[#1f7a8c] hover:bg-[#175f6d] text-white shadow-clinical-sm transition-all">
+            <svg class="hidden sm:block w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
             </svg>
-            <span>Acceso de clientes</span>
+            <span class="sm:hidden">Acceder</span><span class="hidden sm:inline">Acceso de clientes</span>
           </a>
 
           {{-- Botón Hamburguesa Móvil --}}
@@ -122,6 +122,28 @@
         </div>
 
       </div>
+
+      <form method="GET" action="{{ route('catalogo.index') }}" role="search" aria-label="Buscar medicamentos" class="grid grid-cols-[minmax(0,1fr)_auto] sm:flex sm:flex-wrap items-end gap-3 py-3 border-t border-[#e8eff5] dark:border-[#1a3549]">
+        <div class="sm:flex-1 min-w-0">
+          <label for="buscar-medicamentos" class="block text-xs font-semibold mb-2">Buscar medicamentos</label>
+          <input id="buscar-medicamentos" name="q" type="search" value="{{ is_string(request('q')) ? request('q') : '' }}" maxlength="150" placeholder="Nombre, código o principio activo" class="w-full min-h-11 rounded-lg px-3 border border-[#bfdbf7] dark:border-[#315169] bg-[#f4f7f9] dark:bg-[#132838] focus-visible:outline-2 focus-visible:outline-[#1f7a8c]">
+        </div>
+        @isset($categorias)
+          <div class="col-span-2 min-w-0 sm:min-w-48 sm:flex-none">
+            <label for="categoria_id" class="block text-xs font-semibold mb-2">Categoría</label>
+            <select id="categoria_id" name="categoria_id" class="w-full min-h-11 rounded-lg px-3 border border-[#bfdbf7] dark:border-[#315169] bg-white dark:bg-[#132838]">
+              <option value="">Todas</option>
+              @foreach ($categorias as $categoria)
+                <option value="{{ $categoria->id }}" @selected((string) request('categoria_id') === (string) $categoria->id)>{{ $categoria->nombre }}</option>
+              @endforeach
+            </select>
+          </div>
+        @endisset
+        <button type="submit" class="col-start-2 row-start-1 min-h-11 rounded-lg px-5 bg-[#1f7a8c] hover:bg-[#175f6d] text-white font-semibold text-sm">Buscar</button>
+        @if (request()->filled('q') || request()->filled('categoria_id'))
+          <a href="{{ route('catalogo.index') }}" class="py-3 underline text-sm">Limpiar</a>
+        @endif
+      </form>
 
       {{-- Fila 2: Sub-barra de Navegación Horizontal (Boceto 3) --}}
       {{-- inicio · productos · promociones · servicios · contacto --}}
