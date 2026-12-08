@@ -23,6 +23,17 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
+    Route::get('ventas', [\App\Http\Controllers\VentaController::class, 'index'])->middleware('permiso:ventas.consultar');
+    Route::get('ventas/{id}', [\App\Http\Controllers\VentaController::class, 'show'])->whereNumber('id')->middleware('permiso:ventas.consultar');
+    Route::post('ventas', [\App\Http\Controllers\VentaController::class, 'store'])->middleware('permiso:ventas.gestionar');
+    Route::post('ventas/{id}/cancelar', [\App\Http\Controllers\VentaController::class, 'cancelar'])->whereNumber('id')->middleware('permiso:ventas.gestionar');
+    Route::get('devoluciones', [\App\Http\Controllers\DevolucionController::class, 'index'])->middleware('permiso:devoluciones.consultar');
+    Route::get('devoluciones/{id}', [\App\Http\Controllers\DevolucionController::class, 'show'])->whereNumber('id')->middleware('permiso:devoluciones.consultar');
+    Route::post('ventas/{ventaId}/devoluciones', [\App\Http\Controllers\DevolucionController::class, 'store'])->whereNumber('ventaId')->middleware('permiso:devoluciones.gestionar');
+    Route::get('recetas', [\App\Http\Controllers\RecetaController::class, 'index'])->middleware('permiso:recetas.consultar');
+    Route::get('recetas/{id}', [\App\Http\Controllers\RecetaController::class, 'show'])->whereNumber('id')->middleware('permiso:recetas.consultar');
+    Route::post('recetas', [\App\Http\Controllers\RecetaController::class, 'store'])->middleware('permiso:recetas.gestionar');
+    Route::get('reportes', [\App\Http\Controllers\ReporteController::class, 'index'])->middleware('permiso:reportes.consultar');
     foreach ([
         'categorias' => CategoriaController::class,
         'presentaciones' => PresentacionController::class,

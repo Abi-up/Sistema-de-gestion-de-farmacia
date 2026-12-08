@@ -41,6 +41,19 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('portal:TRABAJADOR')->group(function (): void {
     Route::prefix('gestion')->name('gestion.')->group(function (): void {
+        Route::get('ventas', [\App\Http\Controllers\VentaController::class, 'index'])->middleware('permiso:ventas.consultar')->name('ventas.index');
+        Route::get('ventas/create', [\App\Http\Controllers\VentaController::class, 'create'])->middleware('permiso:ventas.gestionar')->name('ventas.create');
+        Route::post('ventas', [\App\Http\Controllers\VentaController::class, 'store'])->middleware('permiso:ventas.gestionar')->name('ventas.store');
+        Route::get('ventas/{id}', [\App\Http\Controllers\VentaController::class, 'show'])->whereNumber('id')->middleware('permiso:ventas.consultar')->name('ventas.show');
+        Route::post('ventas/{id}/cancelar', [\App\Http\Controllers\VentaController::class, 'cancelar'])->whereNumber('id')->middleware('permiso:ventas.gestionar')->name('ventas.cancelar');
+        Route::get('devoluciones', [\App\Http\Controllers\DevolucionController::class, 'index'])->middleware('permiso:devoluciones.consultar')->name('devoluciones.index');
+        Route::get('devoluciones/{id}', [\App\Http\Controllers\DevolucionController::class, 'show'])->whereNumber('id')->middleware('permiso:devoluciones.consultar')->name('devoluciones.show');
+        Route::get('ventas/{ventaId}/devoluciones/create', [\App\Http\Controllers\DevolucionController::class, 'create'])->whereNumber('ventaId')->middleware('permiso:devoluciones.gestionar')->name('devoluciones.create');
+        Route::post('ventas/{ventaId}/devoluciones', [\App\Http\Controllers\DevolucionController::class, 'store'])->whereNumber('ventaId')->middleware('permiso:devoluciones.gestionar')->name('devoluciones.store');
+        Route::get('recetas/create', [\App\Http\Controllers\RecetaController::class, 'create'])->middleware('permiso:recetas.gestionar')->name('recetas.create');
+        Route::post('recetas', [\App\Http\Controllers\RecetaController::class, 'store'])->middleware('permiso:recetas.gestionar')->name('recetas.store');
+        Route::get('reportes', [\App\Http\Controllers\ReporteController::class, 'index'])->middleware('permiso:reportes.consultar')->name('reportes.index');
+        Route::get('bitacora', [\App\Http\Controllers\ReporteController::class, 'bitacora'])->middleware(['rol:Administrador', 'permiso:reportes.consultar'])->name('bitacora.index');
         foreach ([
             'categorias' => \App\Http\Controllers\CategoriaController::class,
             'marcas' => \App\Http\Controllers\MarcaController::class,

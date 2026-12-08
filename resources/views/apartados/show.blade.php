@@ -16,6 +16,7 @@
                 <span class="px-4 py-2 rounded-lg bg-[#e6f7f2] text-[#0f6b4f] text-sm font-semibold">
                     Entregado · Venta {{ $apartado->venta->folio }}
                 </span>
+                @permission('ventas.consultar')<a class="underline text-sm" href="{{ route('gestion.ventas.show', $apartado->venta_id) }}">Ver e imprimir ticket</a>@endpermission
             @endif
         </div>
     </div>
@@ -151,6 +152,7 @@
             @if ($apartado->puedeEntregarse() && auth()->user()->hasPermission('apartados.entregar') && auth()->user()->hasPermission('ventas.gestionar'))
                 <div class="border border-[#bfdbf7] dark:border-[#315169] rounded-xl bg-white dark:bg-[#0d1e2b] p-6 space-y-4">
                     <h2 class="text-lg font-semibold">Entregar apartado y registrar venta</h2>
+                    @permission('recetas.gestionar')<a class="underline text-sm" href="{{ route('gestion.recetas.create') }}">Registrar receta presentada en mostrador</a>@endpermission
                     <p class="text-xs text-[#526e7d] dark:text-[#a1b8c7]">Se descontará inventario aplicando FEFO y validando receta antes de marcar como ENTREGADO.</p>
                     <form method="POST" action="{{ route('gestion.apartados.entregar', $apartado->id) }}" class="space-y-4">
                         @csrf
@@ -179,7 +181,7 @@
 
                         <div class="grid sm:grid-cols-2 gap-4">
                             <x-form-field name="descuento_global" label="Descuento global ($)" type="number" :value="old('descuento_global', '0')" min="0" step="0.01" />
-                            <x-form-field name="tasa_impuesto" label="Tasa impuesto (ej. 0 o 0.16)" type="number" :value="old('tasa_impuesto', '0')" min="0" max="1" step="0.01" />
+                            <x-form-field name="porcentaje_impuesto" label="Impuesto (%)" type="number" :value="old('porcentaje_impuesto', '0')" min="0" max="100" step="0.01" />
                         </div>
 
                         <button class="px-5 py-3 rounded-lg bg-[#1f7a8c] text-white font-semibold text-sm">Confirmar entrega y venta</button>

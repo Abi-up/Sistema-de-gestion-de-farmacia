@@ -99,3 +99,13 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@media print {
+  body > header, body > footer, aside, .print\:hidden {
+    display: none !important;
+  }
+  body, main {
+    background: white !important;
+    color: #022b3a !important;
+  }
+}

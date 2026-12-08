@@ -23,4 +23,12 @@
     @permission('apartados.consultar')
         <a href="{{ route('gestion.apartados.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.apartados.*')) aria-current="page" @endif>Apartados de clientes</a>
     @endpermission
+    @foreach (['ventas' => ['ventas.consultar', 'Ventas en caja'], 'devoluciones' => ['devoluciones.consultar', 'Devoluciones'], 'reportes' => ['reportes.consultar', 'Reportes']] as $modulo => [$permiso, $titulo])
+        @permission($permiso)
+            <a href="{{ route('gestion.'.$modulo.'.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30" @if (request()->routeIs('gestion.'.$modulo.'.*')) aria-current="page" @endif>{{ $titulo }}</a>
+        @endpermission
+    @endforeach
+    @if (auth()->user()->hasRole('Administrador') && auth()->user()->hasPermission('reportes.consultar'))
+        <a href="{{ route('gestion.bitacora.index') }}" class="block px-3 py-3 rounded-lg hover:bg-[#bfdbf7]/30">Bitácora</a>
+    @endif
 </nav>
