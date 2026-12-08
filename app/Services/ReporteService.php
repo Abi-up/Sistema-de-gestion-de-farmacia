@@ -18,7 +18,6 @@ class ReporteService
     /**
      * Reporte consolidado de existencias actuales por medicamento.
      *
-     * @param int|null $categoriaId
      * @return array<int, array{
      *     medicamento_id: int,
      *     nombre: string,
@@ -37,7 +36,7 @@ class ReporteService
             ->with(['categoria', 'lotes' => function ($query) use ($hoy): void {
                 $query->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])
                     ->where('cantidad_disponible', '>', 0)
-                    ->where('fecha_caducidad', '>', $hoy)
+                    ->whereDate('fecha_caducidad', '>', $hoy)
                     ->orderBy('fecha_caducidad', 'asc');
             }])
             ->when($categoriaId !== null, fn ($q) => $q->where('categoria_id', $categoriaId))
@@ -66,7 +65,6 @@ class ReporteService
     /**
      * Reporte de lotes caducados y próximos a caducar.
      *
-     * @param int $diasAlerta
      * @return array{
      *     resumen: array{caducados_count: int, caducados_stock: int, por_caducar_count: int, por_caducar_stock: int},
      *     lotes_caducados: array<int, mixed>,
@@ -80,7 +78,7 @@ class ReporteService
 
         $caducados = Lote::with('medicamento')
             ->where(function ($q) use ($hoy): void {
-                $q->where('fecha_caducidad', '<=', $hoy)
+                $q->whereDate('fecha_caducidad', '<=', $hoy)
                     ->orWhere('estado', 'CADUCADO');
             })
             ->orderBy('fecha_caducidad', 'asc')
@@ -88,9 +86,9 @@ class ReporteService
 
         $porCaducar = Lote::with('medicamento')
             ->where('cantidad_disponible', '>', 0)
-            ->where('estado', '!=', 'CUARENTENA')
-            ->where('fecha_caducidad', '>', $hoy)
-            ->where('fecha_caducidad', '<=', $limite)
+            ->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])
+            ->whereDate('fecha_caducidad', '>', $hoy)
+            ->whereDate('fecha_caducidad', '<=', $limite)
             ->orderBy('fecha_caducidad', 'asc')
             ->get();
 
@@ -123,9 +121,6 @@ class ReporteService
     /**
      * Reporte de kardex e historial de movimientos de inventario por periodo.
      *
-     * @param string $fechaInicio
-     * @param string $fechaFin
-     * @param string|null $tipoMovimiento
      * @return array{
      *     totales_por_tipo: array<string, int>,
      *     movimientos: array<int, mixed>
@@ -178,9 +173,6 @@ class ReporteService
     /**
      * Reporte financiero y operativo de ventas por periodo y cajero.
      *
-     * @param string $fechaInicio
-     * @param string $fechaFin
-     * @param int|null $usuarioId
      * @return array{
      *     conteo_ventas: int,
      *     subtotal_bruto: float,
@@ -225,9 +217,6 @@ class ReporteService
     /**
      * Reporte de los productos más vendidos en un rango de fechas.
      *
-     * @param string $fechaInicio
-     * @param string $fechaFin
-     * @param int $limite
      * @return array<int, array{
      *     medicamento_id: int,
      *     nombre: string,
@@ -328,8 +317,6 @@ class ReporteService
     /**
      * Reporte de devoluciones tramitadas por periodo.
      *
-     * @param string $fechaInicio
-     * @param string $fechaFin
      * @return array{
      *     total_devoluciones: int,
      *     unidades_reingresadas: int,
@@ -347,11 +334,11 @@ class ReporteService
             ->orderBy('fecha_hora', 'desc')
             ->get();
 
-        $unidadesReingresadas = (int) DetalleDevolucion::whereHas('devolucion', fn ($q) => $q->whereBetween('fecha_hora', [$desde, $hasta]))
+        $unidadesReingresadas = (int) DetalleDevolucion::whereHas('devolucion', fn ($q) => $q->whereBetween('fecha_hora', [$desde, $hasta])->whereIn('estado', ['APROBADA', 'PROCESADA']))
             ->where('destino_producto', 'REINGRESADO_INVENTARIO')
             ->sum('cantidad');
 
-        $unidadesMerma = (int) DetalleDevolucion::whereHas('devolucion', fn ($q) => $q->whereBetween('fecha_hora', [$desde, $hasta]))
+        $unidadesMerma = (int) DetalleDevolucion::whereHas('devolucion', fn ($q) => $q->whereBetween('fecha_hora', [$desde, $hasta])->whereIn('estado', ['APROBADA', 'PROCESADA']))
             ->where('destino_producto', 'MERMA_DESTRUIDO')
             ->sum('cantidad');
 
@@ -374,7 +361,6 @@ class ReporteService
     /**
      * Trazabilidad completa de un lote desde su origen hasta sus salidas o devoluciones.
      *
-     * @param int $loteId
      * @return array{
      *     lote: array<string, mixed>,
      *     origen_recepcion: array<string, mixed>|null,
