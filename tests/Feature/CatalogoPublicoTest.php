@@ -17,7 +17,13 @@ class CatalogoPublicoTest extends MedicamentoTestCase
         $this->get(route('catalogo.index'))->assertOk()->assertSee('Producto público visible')->assertSee('45.50')
             ->assertSee('Requiere receta')->assertDontSee('LOTE-INTERNO-SECRETO')->assertDontSee('Proveedor interno privado')
             ->assertDontSee('cantidad_disponible')->assertDontSee('stock_disponible')->assertDontSee('privado@internal.test');
-        $this->actingAs(User::factory()->customer()->create())->get(route('catalogo.show', $medication->id))->assertOk()->assertSee('Descripción pública de prueba');
+        $this->actingAs(User::factory()->customer()->create())
+            ->get(route('catalogo.show', $medication->id))
+            ->assertOk()
+            ->assertSee('Descripción pública de prueba')
+            ->assertSee('20')
+            ->assertSee('unidades disponibles para apartar')
+            ->assertSee('Apartar para recoger en farmacia');
     }
 
     public function test_products_without_stock_or_without_lots_are_not_available(): void
