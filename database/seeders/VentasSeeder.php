@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\CajaTurno;
 use App\Models\Medicamento;
 use App\Models\MovimientoInventario;
 use App\Models\Receta;
@@ -38,6 +39,9 @@ class VentasSeeder extends Seeder
                     RecetasSeeder::class,
                 ]);
 
+                foreach (User::whereHas('roles', fn ($q) => $q->where('nombre', 'Cajero'))->get() as $cashier) {
+                    CajaTurno::firstOrCreate(['usuario_id' => $cashier->id, 'cierre' => null], ['apertura' => $baseHoy->copy()->subDays(30), 'fondo_centavos' => 100000]);
+                }
                 $usuarios = User::pluck('id', 'usuario');
                 $medicamentos = Medicamento::all()->keyBy('codigo_barras');
                 $recetas = Receta::pluck('id', 'folio');

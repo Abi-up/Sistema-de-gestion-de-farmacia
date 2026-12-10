@@ -1,0 +1,6 @@
+@extends('layouts.app')
+@section('title', 'Clientes — Vitalis PharmaSys')
+@section('content')
+<h1 class="font-brand text-3xl font-bold mb-6">Cuentas de clientes</h1><form method="GET" class="flex flex-wrap gap-4 mb-6"><x-form-field name="q" label="Buscar por nombre o correo" :value="request('q', '')" /><button class="border rounded-lg p-3 self-end">Buscar</button></form>
+<div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr>@foreach (['Cliente', 'Correo', 'Teléfono', 'Estado', 'Acción'] as $label)<th class="p-3" scope="col">{{ $label }}</th>@endforeach</tr></thead><tbody>@forelse ($clientes as $cliente)<tr class="border-t border-[#bfdbf7]"><td class="p-3">{{ $cliente->nombre }} {{ $cliente->apellidos }}</td><td class="p-3">{{ $cliente->correo }}</td><td class="p-3">{{ $cliente->telefono }}</td><td class="p-3">{{ $cliente->estado }}</td><td class="p-3"><form method="POST" action="{{ route('admin.clientes.estado', $cliente) }}">@csrf @method('PATCH')<input type="hidden" name="estado" value="{{ $cliente->estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO' }}"><button class="underline">{{ $cliente->estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}</button></form></td></tr>@empty<tr><td colspan="5" class="p-6">No se encontraron clientes.</td></tr>@endforelse</tbody></table></div>{{ $clientes->links() }}
+@endsection

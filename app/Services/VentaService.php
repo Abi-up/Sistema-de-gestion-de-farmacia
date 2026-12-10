@@ -202,6 +202,10 @@ class VentaService
 
             app(BitacoraService::class)->registrar($usuarioModel, 'VENTAS', 'CREAR', "Venta {$venta->folio} registrada.", ['venta_id' => $venta->id]);
 
+            if ($usuarioModel->hasPermission('ventas.registrar')) {
+                app(CajaService::class)->registrarVenta($usuarioModel, $venta);
+            }
+
             return $venta->load(['detalles.ventasLotes.lote', 'detalles.medicamento', 'recetas', 'usuario']);
         });
     }
@@ -253,6 +257,10 @@ class VentaService
             $ventaBloqueada->save();
 
             app(BitacoraService::class)->registrar($usuarioModel, 'VENTAS', 'CANCELAR', "Venta {$ventaBloqueada->folio} cancelada.", ['venta_id' => $ventaBloqueada->id, 'motivo' => $motivo]);
+
+            if ($usuarioModel->hasPermission('ventas.cancelar')) {
+                app(CajaService::class)->registrarVenta($usuarioModel, $ventaBloqueada, true);
+            }
 
             return $ventaBloqueada;
         });

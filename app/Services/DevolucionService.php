@@ -201,6 +201,10 @@ class DevolucionService
 
             app(BitacoraService::class)->registrar($usuarioModel, 'DEVOLUCIONES', 'REGISTRAR', "Devolución de venta {$ventaBloqueada->folio} registrada.", ['devolucion_id' => $devolucion->id, 'estado' => $estado]);
 
+            if ($usuarioModel->hasPermission('devoluciones.registrar') && in_array($estado, ['APROBADA', 'PROCESADA'], true)) {
+                app(CajaService::class)->registrarDevolucion($usuarioModel, $devolucion);
+            }
+
             return $devolucion->load(['detalles.ventaLote.lote', 'usuario', 'venta']);
         });
     }

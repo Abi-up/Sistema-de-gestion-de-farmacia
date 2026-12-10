@@ -1,0 +1,5 @@
+@extends('layouts.cliente')
+@section('title', 'Mi historial — Vitalis PharmaSys')
+@section('content')
+<h1 class="font-brand text-3xl font-bold mb-4">Mi historial</h1><p class="mb-6">Consulta tus apartados entregados, cancelados o vencidos.</p><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr><th class="p-3" scope="col">Folio</th><th class="p-3" scope="col">Fecha</th><th class="p-3" scope="col">Estado</th><th class="p-3" scope="col">Detalle</th></tr></thead><tbody>@forelse ($apartados as $apartado)<tr class="border-t border-[#bfdbf7]"><td class="p-3">{{ $apartado->folio }}</td><td class="p-3">{{ $apartado->fecha_apartado->format('d/m/Y H:i') }}</td><td class="p-3">{{ $apartado->estado }}</td><td class="p-3"><a class="underline" href="{{ route('clientes.apartados.show', $apartado) }}">Consultar</a></td></tr>@empty<tr><td colspan="4" class="p-6">Todavía no tienes apartados finalizados.</td></tr>@endforelse</tbody></table></div>{{ $apartados->links() }}
+@endsection
