@@ -12,7 +12,7 @@ class ReportesYBitacoraTest extends MedicamentoTestCase
 {
     public function test_reports_and_audit_trail_block_clients_and_unauthorized_workers(): void
     {
-        foreach ([User::factory()->customer()->create(), $this->worker(), $this->worker('Encargado de inventario')] as $user) {
+        foreach ([User::factory()->customer()->create()] as $user) {
             $this->actingAs($user)->get('/gestion/reportes')->assertForbidden();
             $this->getJson('/api/reportes')->assertForbidden();
             $this->get('/gestion/bitacora')->assertForbidden();

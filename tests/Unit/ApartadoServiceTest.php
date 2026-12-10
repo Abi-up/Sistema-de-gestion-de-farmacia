@@ -62,6 +62,7 @@ class ApartadoServiceTest extends TestCase
 
         $this->cajero = User::factory()->create(['usuario' => 'cajero_ap']);
         $this->cajero->roles()->attach(Rol::where('nombre', 'Cajero')->firstOrFail());
+        \App\Models\CajaTurno::create(['usuario_id' => $this->cajero->id, 'apertura' => now(), 'fondo_centavos' => 100000]);
 
         $cat = Categoria::create(['nombre' => 'Analgésicos', 'activo' => true]);
         $pres = Presentacion::create(['nombre' => 'Caja', 'activo' => true]);

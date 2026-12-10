@@ -28,7 +28,7 @@ class UsuariosPruebaSeederTest extends TestCase
         $this->assertSame(User::TRABAJADOR, $admin->tipo_cuenta);
         $this->assertSame('ACTIVO', $admin->estado);
         $this->assertTrue($admin->hasRole('Administrador'));
-        $expectedAllPermissions = array_keys(config('rbac.permissions'));
+        $expectedAllPermissions = config('rbac.roles.Administrador');
         sort($expectedAllPermissions);
         $this->assertSame($expectedAllPermissions, $admin->effectivePermissions());
 

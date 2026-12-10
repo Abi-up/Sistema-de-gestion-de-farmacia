@@ -21,6 +21,9 @@ abstract class PortalTestCase extends TestCase
     {
         $user = User::factory()->create();
         $user->roles()->attach(Rol::where('nombre', $role)->firstOrFail());
+        if ($role === 'Cajero') {
+            \App\Models\CajaTurno::create(['usuario_id' => $user->id, 'apertura' => now(), 'fondo_centavos' => 100000]);
+        }
 
         return $user;
     }

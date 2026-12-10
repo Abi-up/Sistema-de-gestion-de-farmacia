@@ -57,6 +57,7 @@ class AtencionApartadosServiceTest extends TestCase
         $this->almacenista->roles()->attach(Rol::where('nombre', 'Encargado de inventario')->firstOrFail());
         $this->cajero = User::factory()->create(['usuario' => 'caj_f6']);
         $this->cajero->roles()->attach(Rol::where('nombre', 'Cajero')->firstOrFail());
+        \App\Models\CajaTurno::create(['usuario_id' => $this->cajero->id, 'apertura' => now(), 'fondo_centavos' => 100000]);
 
         $cat = Categoria::create(['nombre' => 'General', 'activo' => true]);
         $pres = Presentacion::create(['nombre' => 'Caja', 'activo' => true]);

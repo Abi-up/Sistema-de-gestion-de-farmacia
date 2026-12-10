@@ -26,7 +26,8 @@ class InventarioAjustesCuarentenaTest extends MedicamentoTestCase
 
         // Cajero puede consultar inventario, pero NO puede ajustar existencias
         $this->actingAs($cajero);
-        $this->get(route('gestion.inventario.movimientos'))->assertOk();
+        $this->get(route('gestion.disponibilidad'))->assertOk();
+        $this->get(route('gestion.inventario.movimientos'))->assertForbidden();
         $this->get(route('gestion.inventario.ajustes.create'))->assertForbidden();
         $this->post(route('gestion.inventario.ajustes.store'), [
             'lote_id' => $lote->id,

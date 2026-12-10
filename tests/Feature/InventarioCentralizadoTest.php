@@ -16,7 +16,7 @@ class InventarioCentralizadoTest extends MedicamentoTestCase
         $this->lot($medication, ['fecha_caducidad' => today()->subDay()->toDateString()]);
         $this->lot($medication, ['estado' => 'CUARENTENA']);
         $this->lot($medication, ['estado' => 'AGOTADO', 'cantidad_disponible' => 0]);
-        $this->actingAs($this->worker())->getJson('/api/medicamentos/'.$medication->id)->assertOk()->assertJsonPath('stock_disponible', 8);
+        $this->actingAs($this->worker('Encargado de inventario'))->getJson('/api/medicamentos/'.$medication->id)->assertOk()->assertJsonPath('stock_disponible', 8);
         $this->assertSame(8, app(InventarioService::class)->obtenerStockTotal($medication));
         $this->assertSame([$earlier->id, $later->id], app(InventarioService::class)->obtenerLotesDisponiblesFEFO($medication->id)->pluck('id')->all());
         $this->getJson('/api/inventario?vista=disponibles')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $earlier->id);
@@ -29,7 +29,7 @@ class InventarioCentralizadoTest extends MedicamentoTestCase
         $expired = $this->lot($medication, ['fecha_caducidad' => today()->toDateString()]);
         $quarantined = $this->lot($medication, ['estado' => 'CUARENTENA']);
         $empty = $this->lot($medication, ['estado' => 'AGOTADO', 'cantidad_disponible' => 0]);
-        $this->actingAs($this->worker())->get(route('gestion.inventario.index'))->assertOk()->assertSee('Inventario centralizado');
+        $this->actingAs($this->worker('Encargado de inventario'))->get(route('gestion.inventario.index'))->assertOk()->assertSee('Inventario centralizado');
         $this->getJson('/api/inventario?vista=caducados')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $expired->id);
         $this->getJson('/api/inventario?vista=cuarentena')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $quarantined->id);
         $this->getJson('/api/inventario?vista=agotados')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $empty->id);
@@ -40,7 +40,7 @@ class InventarioCentralizadoTest extends MedicamentoTestCase
         $medication = $this->medication(['nombre' => 'Con existencias']);
         $this->lot($medication, ['fecha_caducidad' => today()->addDays(15)->toDateString()]);
         $empty = $this->medication(['nombre' => 'Sin lotes']);
-        $this->actingAs($this->worker())->getJson('/api/inventario?vista=por_caducar')->assertJsonCount(1, 'data');
+        $this->actingAs($this->worker('Encargado de inventario'))->getJson('/api/inventario?vista=por_caducar')->assertJsonCount(1, 'data');
         $this->getJson('/api/medicamentos?stock=agotado')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $empty->id);
     }
 
@@ -48,7 +48,7 @@ class InventarioCentralizadoTest extends MedicamentoTestCase
     {
         $this->getJson('/api/inventario')->assertUnauthorized();
         $this->actingAs(User::factory()->create())->getJson('/api/inventario')->assertForbidden();
-        $this->actingAs($this->worker())->getJson('/api/inventario?per_page=-1')->assertUnprocessable();
+        $this->actingAs($this->worker('Encargado de inventario'))->getJson('/api/inventario?per_page=-1')->assertUnprocessable();
         $this->getJson('/api/inventario?vista=unknown')->assertUnprocessable();
     }
 }

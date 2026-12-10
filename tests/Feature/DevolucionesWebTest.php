@@ -22,7 +22,7 @@ class DevolucionesWebTest extends MedicamentoTestCase
     {
         $sale = $this->sale();
         $link = $sale->detalles->first()->ventasLotes->first();
-        $this->actingAs($this->worker('Administrador'));
+        $this->actingAs($sale->usuario);
         $this->get('/gestion/devoluciones')->assertOk();
         $this->get('/gestion/ventas/'.$sale->id.'/devoluciones/create')->assertOk();
         $payload = ['token_operacion' => (string) Str::uuid(), 'motivo' => 'Devolución de prueba', 'partidas' => [
@@ -39,6 +39,7 @@ class DevolucionesWebTest extends MedicamentoTestCase
         $payload['partidas'][0]['destino_producto'] = 'MERMA_DESTRUIDO';
         $this->postJson('/api/ventas/'.$sale->id.'/devoluciones', $payload)->assertCreated();
         $this->assertSame('DEVUELTA_TOTAL', $sale->fresh()->estado);
+        $this->assertSame(0, (int) \App\Models\CajaMovimiento::where('venta_id', $sale->id)->sum('importe_centavos'));
         $this->assertSame(18, $link->lote->fresh()->cantidad_disponible);
         $this->assertDatabaseHas('bitacora', ['modulo' => 'DEVOLUCIONES']);
     }
@@ -48,7 +49,7 @@ class DevolucionesWebTest extends MedicamentoTestCase
         $sale = $this->sale();
         $link = $sale->detalles->first()->ventasLotes->first();
         $link->lote->update(['fecha_caducidad' => today()]);
-        $this->actingAs($this->worker('Administrador'));
+        $this->actingAs($sale->usuario);
         $payload = ['motivo' => 'Producto no apto', 'partidas' => [
             ['venta_lote_id' => $link->id, 'cantidad' => 1, 'destino_producto' => 'REINGRESADO_INVENTARIO'],
         ]];
@@ -65,7 +66,7 @@ class DevolucionesWebTest extends MedicamentoTestCase
         $other = $this->sale();
         $link = $sale->detalles->first()->ventasLotes->first();
         $foreign = $other->detalles->first()->ventasLotes->first();
-        $this->actingAs($this->worker('Administrador'));
+        $this->actingAs($sale->usuario);
         $payload = ['motivo' => 'Prueba de integridad', 'partidas' => [
             ['venta_lote_id' => $link->id, 'cantidad' => 1, 'destino_producto' => 'REINGRESADO_INVENTARIO'],
             ['venta_lote_id' => $foreign->id, 'cantidad' => 1, 'destino_producto' => 'REINGRESADO_INVENTARIO'],
@@ -77,13 +78,13 @@ class DevolucionesWebTest extends MedicamentoTestCase
         $this->assertSame(17, $link->lote->fresh()->cantidad_disponible);
     }
 
-    public function test_cashiers_cannot_authorize_returns_and_zero_web_rows_are_ignored(): void
+    public function test_other_cashiers_cannot_return_someone_elses_sales_and_zero_web_rows_are_ignored(): void
     {
         $sale = $this->sale();
         $link = $sale->detalles->first()->ventasLotes->first();
-        $this->actingAs($this->worker())->get('/gestion/devoluciones')->assertForbidden();
-        $this->postJson('/api/ventas/'.$sale->id.'/devoluciones', [])->assertForbidden();
-        $this->actingAs($this->worker('Administrador'));
+        $this->actingAs($this->worker())->get('/gestion/devoluciones')->assertOk();
+        $this->postJson('/api/ventas/'.$sale->id.'/devoluciones', [])->assertUnprocessable();
+        $this->actingAs($sale->usuario);
         $this->post('/gestion/ventas/'.$sale->id.'/devoluciones', [
             'token_operacion' => (string) Str::uuid(), 'motivo' => 'Prueba desde formulario',
             'partidas' => [['venta_lote_id' => $link->id, 'cantidad' => 1, 'destino_producto' => 'MERMA_DESTRUIDO'],

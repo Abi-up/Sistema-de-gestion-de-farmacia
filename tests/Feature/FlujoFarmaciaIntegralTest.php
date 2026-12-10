@@ -46,13 +46,13 @@ class FlujoFarmaciaIntegralTest extends MedicamentoTestCase
         $sale = Venta::findOrFail($reservation->fresh()->venta_id);
         $this->assertSame('150.00', $sale->total);
         $this->assertSame(7, $lot->fresh()->cantidad_disponible);
-        $this->actingAs($admin)->postJson('/api/ventas/'.$sale->id.'/devoluciones', [
+        $this->actingAs($cashier)->postJson('/api/ventas/'.$sale->id.'/devoluciones', [
             'token_operacion' => (string) Str::uuid(), 'motivo' => 'Retorno parcial de prueba',
             'partidas' => [['venta_lote_id' => $sale->detalles->first()->ventasLotes->first()->id,
                 'cantidad' => 1, 'destino_producto' => 'REINGRESADO_INVENTARIO']],
         ])->assertCreated();
         $this->assertSame(8, $lot->fresh()->cantidad_disponible);
-        $this->getJson('/api/reportes?tipo=existencias')->assertOk()->assertJsonPath('datos.0.stock_total_disponible', 8);
+        $this->actingAs($admin)->getJson('/api/reportes?tipo=existencias')->assertOk()->assertJsonPath('datos.0.stock_total_disponible', 8);
         $this->getJson('/api/reportes?tipo=trazabilidad&lote_id='.$lot->id)->assertOk()
             ->assertJsonPath('datos.origen_recepcion.orden_compra_id', $purchase->id)
             ->assertJsonCount(3, 'datos.movimientos');

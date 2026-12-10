@@ -18,7 +18,7 @@ class CatalogoPublicoTest extends MedicamentoTestCase
             ->assertSee('Requiere receta')->assertDontSee('LOTE-INTERNO-SECRETO')->assertDontSee('Proveedor interno privado')
             ->assertDontSee('cantidad_disponible')->assertDontSee('stock_disponible')->assertDontSee('privado@internal.test');
         $this->actingAs(User::factory()->customer()->create())
-            ->get(route('catalogo.show', $medication->id))
+            ->get(route('clientes.catalogo.show', $medication->id))
             ->assertOk()
             ->assertSee('Descripción pública de prueba')
             ->assertSee('20')
