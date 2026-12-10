@@ -42,7 +42,7 @@ class GuardarTrabajadorRequest extends FormRequest
             'telefono' => ['nullable', 'string', 'max:20'],
             'password' => [$worker ? 'nullable' : 'required', 'confirmed', 'max:255', Password::min(12)->letters()->mixedCase()->numbers()],
             'estado' => ['required', Rule::in(['ACTIVO', 'INACTIVO'])],
-            'roles' => ['required', 'array', 'min:1', 'max:3'],
+            'roles' => ['required', 'array', 'min:1', 'max:1'],
             'roles.*' => ['required', 'integer', 'distinct', Rule::exists('roles', 'id')->where('activo', true)->whereIn('nombre', array_keys(config('rbac.roles')))],
             'tipo_cuenta' => ['prohibited'], 'permisos' => ['prohibited'],
             'contrasena_hash' => ['prohibited'], 'session_version' => ['prohibited'],

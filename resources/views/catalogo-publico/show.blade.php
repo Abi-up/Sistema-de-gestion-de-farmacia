@@ -1,7 +1,7 @@
-@extends('layouts.public')
+@extends(request()->routeIs('clientes.*') ? 'layouts.cliente' : 'layouts.public')
 @section('title', $producto->nombre.' — Vitalis PharmaSys')
 @section('content')
-<section class="max-w-4xl mx-auto px-4 sm:px-6 py-12"><a class="text-sm underline" href="{{ route('catalogo.index') }}">Volver al catálogo</a><h1 class="font-brand text-3xl sm:text-4xl font-bold mt-7">{{ $producto->nombre }}</h1><p class="mt-3">{{ $producto->presentacion->nombre }} · {{ $producto->principio_activo }}</p>
+<section class="max-w-4xl mx-auto px-4 sm:px-6 py-12"><a class="text-sm underline" href="{{ route(request()->routeIs('clientes.*') ? 'clientes.catalogo.index' : 'catalogo.index') }}">Volver al catálogo</a><h1 class="font-brand text-3xl sm:text-4xl font-bold mt-7">{{ $producto->nombre }}</h1><p class="mt-3">{{ $producto->presentacion->nombre }} · {{ $producto->principio_activo }}</p>
 <p class="mt-7 whitespace-pre-line break-words leading-relaxed">{{ $producto->descripcion ?: 'Consulta los detalles del producto con el personal de la farmacia.' }}</p><p class="mt-7 text-2xl font-semibold tabular-nums">{{ $producto->precio_venta === null ? 'Precio disponible en farmacia' : '$ '.number_format((float) $producto->precio_venta, 2) }}</p>
 @if ($disponibleParaApartar > 0)
     <p class="mt-4 text-[#0f6b4f] dark:text-[#b8ebd9]">Disponible en farmacia @auth @if (auth()->user()->tipo_cuenta === 'CLIENTE') · <strong class="tabular-nums">{{ $disponibleParaApartar }}</strong> unidades disponibles para apartar @endif @endauth</p>

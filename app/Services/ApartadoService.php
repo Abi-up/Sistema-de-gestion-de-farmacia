@@ -573,7 +573,7 @@ class ApartadoService
             throw new ApartadoException('Solo un trabajador activo puede entregar apartados.');
         }
 
-        if (! $trabajadorModel->hasPermission('apartados.entregar') || ! $trabajadorModel->hasPermission('ventas.gestionar')) {
+        if (! $trabajadorModel->hasPermission('apartados.entregar') || ! $trabajadorModel->hasPermission('ventas.registrar')) {
             throw new ApartadoException('No tienes permisos autorizados para entregar apartados y registrar ventas.');
         }
 

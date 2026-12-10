@@ -15,7 +15,7 @@ class ProcesarDevolucionRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission('devoluciones.gestionar') ?? false;
+        return $this->user()?->hasPermission('devoluciones.registrar') ?? false;
     }
 
     /**

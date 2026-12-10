@@ -17,7 +17,7 @@ class LoteController extends Controller implements HasMiddleware
     {
         return [
             'portal:TRABAJADOR',
-            new Middleware('permiso:inventario.consultar'),
+            new Middleware('permiso:inventario.detalle'),
         ];
     }
 

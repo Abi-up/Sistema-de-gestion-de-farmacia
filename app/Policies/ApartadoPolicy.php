@@ -86,6 +86,6 @@ class ApartadoPolicy
      */
     public function deliver(User $user): bool
     {
-        return $user->hasPermission('apartados.entregar') && $user->hasPermission('ventas.gestionar');
+        return $user->hasPermission('apartados.entregar') && $user->hasPermission('ventas.registrar');
     }
 }

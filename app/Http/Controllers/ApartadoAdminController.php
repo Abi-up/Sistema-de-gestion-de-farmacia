@@ -43,8 +43,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
         protected DisponibilidadApartadoService $disponibilidadService,
         protected InventarioService $inventarioService,
         protected RecetaService $recetaService
-    ) {
-    }
+    ) {}
 
     /**
      * Bandeja centralizada de apartados de la farmacia con búsqueda, filtros, indicadores y orden por vencimiento.
@@ -133,8 +132,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
             'listoUsuario:id,nombre,apellidos,usuario',
             'cancelacionUsuario:id,nombre,apellidos,usuario',
             'detalles.medicamento.presentacion',
-            'venta.detalles.ventasLotes.lote',
-            'venta.recetas',
+            'venta:id,folio,usuario_id,estado',
             'estadoHistoriales' => fn ($q) => $q->with('usuario:id,nombre,apellidos,usuario')->orderByDesc('fecha_hora')->orderByDesc('id'),
         ])->findOrFail($id);
 
@@ -146,7 +144,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
         foreach ($apartado->detalles as $detalle) {
             $lotesFefoPorMed[$detalle->medicamento_id] = [
                 'stock_apto' => $this->disponibilidadService->obtenerStockApto($detalle->medicamento_id),
-                'lotes_fefo' => $this->inventarioService->obtenerLotesDisponiblesFEFO($detalle->medicamento_id),
+                'lotes_fefo' => $request->user()->hasPermission('inventario.detalle') ? $this->inventarioService->obtenerLotesDisponiblesFEFO($detalle->medicamento_id) : collect(),
             ];
         }
 
@@ -300,6 +298,8 @@ class ApartadoAdminController extends Controller implements HasMiddleware
                 );
             });
 
+            $apartadoEntregado->load(['venta.usuario:id,nombre,apellidos', 'venta.recetas:id,folio',
+                'venta.detalles.ventasLotes.lote:id,medicamento_id,numero_lote,fecha_caducidad']);
             $message = "Apartado {$apartadoEntregado->folio} entregado con venta {$apartadoEntregado->venta?->folio}.";
 
             if ($request->is('api/*') || $request->expectsJson()) {

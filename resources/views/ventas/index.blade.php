@@ -6,7 +6,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div><h1 class="font-brand text-3xl font-bold">Ventas en farmacia</h1><p class="mt-2 text-sm text-[#526e7d] dark:text-[#a1b8c7]">Tickets, entregas y seguimiento de devoluciones.</p></div>
 
-@permission('ventas.gestionar')<a class="px-5 py-3 rounded-lg bg-[#1f7a8c] text-white font-semibold" href="{{ route('gestion.ventas.create') }}">Nueva venta</a>
+@permission('ventas.registrar')<a class="px-5 py-3 rounded-lg bg-[#1f7a8c] text-white font-semibold" href="{{ route('gestion.ventas.create') }}">Nueva venta</a>
 @endpermission
     </div>
     <form method="GET" class="flex flex-wrap items-end gap-4">

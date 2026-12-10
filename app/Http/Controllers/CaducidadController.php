@@ -19,15 +19,14 @@ class CaducidadController extends Controller implements HasMiddleware
     {
         return [
             'portal:TRABAJADOR',
-            new Middleware('permiso:inventario.consultar', only: ['index', 'caducados', 'porCaducar', 'resumen']),
+            new Middleware('permiso:inventario.detalle', only: ['index', 'caducados', 'porCaducar', 'resumen']),
             new Middleware('permiso:inventario.gestionar', only: ['sincronizar']),
         ];
     }
 
     public function __construct(
         protected CaducidadService $caducidadService
-    ) {
-    }
+    ) {}
 
     /**
      * Panel web de control de caducidades con filtros, resumen y alertas visuales.

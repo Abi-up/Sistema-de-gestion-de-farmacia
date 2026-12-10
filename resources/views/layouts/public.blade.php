@@ -81,7 +81,7 @@
         <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#f4f7f9] dark:bg-[#132838] border border-[#e8eff5] dark:border-[#1a3549]">
           <span class="w-2.5 h-2.5 rounded-full bg-[#1f7a8c] animate-pulse"></span>
           <span class="text-xs font-semibold text-[#022b3a] dark:text-[#bfdbf7]">Turno Oficial Abierto 24/7</span>
-          <span class="text-xs text-[#526e7d] dark:text-[#a1b8c7]">| Central Providencia</span>
+          <span class="text-xs text-[#526e7d] dark:text-[#a1b8c7]">| {{ $datosFarmacia['nombre_farmacia'] ?? 'Nuestra farmacia' }}</span>
         </div>
 
         {{-- Acciones Derecha: Selector de Modo Claro/Oscuro y Botón Iniciar Sesión --}}
@@ -103,18 +103,18 @@
           </button>
 
           {{-- Botón Iniciar Sesión (Según Boceto 3) --}}
-          <a href="{{ route('clientes.login') }}"
+          <a href="{{ auth()->check() ? route(auth()->user()->tipo_cuenta === 'CLIENTE' ? 'clientes.inicio' : 'dashboard') : route('clientes.login') }}"
              class="inline-flex items-center gap-2 px-3 sm:px-5 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-[#1f7a8c] hover:bg-[#175f6d] text-white shadow-clinical-sm transition-all">
             <svg class="hidden sm:block w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
             </svg>
-            <span class="sm:hidden">Acceder</span><span class="hidden sm:inline">Acceso de clientes</span>
+            <span>{{ auth()->check() ? (auth()->user()->tipo_cuenta === 'CLIENTE' ? 'Mi cuenta' : 'Área de trabajo') : 'Acceso de clientes' }}</span>
           </a>
 
           {{-- Botón Hamburguesa Móvil --}}
           <button id="mobile-menu-btn" 
                   class="md:hidden p-2 rounded-lg text-[#022b3a] dark:text-white hover:bg-[#f4f7f9] dark:hover:bg-[#132838]" 
-                  aria-label="Abrir menú">
+                  aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-nav">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
             </svg>
@@ -148,7 +148,7 @@
       {{-- Fila 2: Sub-barra de Navegación Horizontal (Boceto 3) --}}
       {{-- inicio · productos · promociones · servicios · contacto --}}
       <nav class="hidden md:flex items-center justify-center gap-1 sm:gap-2 py-2 border-t border-[#e8eff5] dark:border-[#1a3549]">
-        <a href="{{ url('/#inicio') }}" 
+        <a href="{{ route('farmacia') }}"
            class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#022b3a] dark:text-[#ffffff] hover:text-[#1f7a8c] dark:hover:text-[#bfdbf7] hover:bg-[#e1e5f2]/30 dark:hover:bg-[#132838] transition-colors">
           Inicio
         </a>
@@ -160,7 +160,7 @@
         </a>
         <span class="text-[#bfdbf7] dark:text-[#1a3549] select-none">•</span>
 
-        <a href="{{ url('/#promociones') }}" 
+        <a href="{{ route('promociones') }}"
            class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:text-[#022b3a] dark:hover:text-[#ffffff] hover:bg-[#e1e5f2]/30 dark:hover:bg-[#132838] transition-colors">
           Promociones
         </a>
@@ -180,9 +180,9 @@
 
       {{-- Menú Desplegable Móvil --}}
       <div id="mobile-nav" class="hidden md:hidden py-3 border-t border-[#e8eff5] dark:border-[#1a3549] flex flex-col gap-1">
-        <a href="{{ url('/#inicio') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#022b3a] dark:text-white hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Inicio</a>
+        <a href="{{ route('farmacia') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#022b3a] dark:text-white hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Inicio</a>
         <a href="{{ route('catalogo.index') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Productos</a>
-        <a href="{{ url('/#promociones') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Promociones</a>
+        <a href="{{ route('promociones') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Promociones</a>
         <a href="{{ url('/#servicios') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Servicios</a>
         <a href="{{ url('/#contacto') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Contacto</a>
       </div>
@@ -247,9 +247,9 @@
         <div>
           <h4 class="font-semibold text-white text-sm uppercase tracking-wider mb-3">Atención de Urgencia</h4>
           <div class="space-y-2 text-xs">
-            <p><span class="text-white font-semibold">Central Telefónica:</span> +56 2 2800 4500</p>
-            <p><span class="text-white font-semibold">Dirección:</span> Av. Providencia 1450, Sede Central</p>
-            <p><span class="text-white font-semibold">Horario:</span> Continuado 24 horas, Lunes a Domingo</p>
+            <p><span class="text-white font-semibold">Central Telefónica:</span> {{ $datosFarmacia['telefono'] ?? 'Consulta en farmacia' }}</p>
+            <p><span class="text-white font-semibold">Dirección:</span> {{ $datosFarmacia['direccion'] ?? 'Consulta la ubicación con el personal' }}</p>
+            <p><span class="text-white font-semibold">Horario:</span> {{ $datosFarmacia['horario'] ?? 'Consulta el horario con el personal' }}</p>
             <div class="pt-2">
               <a href="{{ route('login') }}" class="inline-block px-3 py-1.5 rounded-lg bg-[#1f7a8c] text-white text-xs font-semibold hover:bg-[#175f6d] transition-colors">
                 Acceso Personal Autorizado &rarr;

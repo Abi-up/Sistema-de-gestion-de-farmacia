@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.cliente')
 @section('title', 'Mis apartados — Vitalis PharmaSys')
 @section('content')
 <div class="max-w-5xl space-y-6">

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Venta extends Model
 {
     use HasFactory;
+
+    public function scopeAccesiblesPor(Builder $query, User $actor): Builder
+    {
+        return $query->when(! $actor->hasPermission('ventas.supervisar'), fn ($q) => $q->where('usuario_id', $actor->id));
+    }
 
     /**
      * Tabla asociada al modelo en la base de datos.

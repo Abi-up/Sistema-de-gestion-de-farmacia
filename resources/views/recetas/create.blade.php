@@ -6,7 +6,7 @@
     <h1 class="font-brand text-3xl font-bold">Registrar receta presentada en mostrador</h1>
     <p class="text-sm text-[#526e7d] dark:text-[#a1b8c7]">Transcribe los datos después de revisar la receta física del cliente. Este formulario es exclusivo del personal autorizado y no recibe archivos.</p>
 
-@permission('ventas.gestionar')<a class="underline" href="{{ route('gestion.ventas.create') }}">Ir a caja</a>
+@permission('ventas.registrar')<a class="underline" href="{{ route('gestion.ventas.create') }}">Ir a caja</a>
 @endpermission
     <form method="POST" action="{{ route('gestion.recetas.store') }}" class="space-y-6">
         @csrf

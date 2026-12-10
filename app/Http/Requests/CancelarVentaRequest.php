@@ -8,7 +8,7 @@ class CancelarVentaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission('ventas.gestionar') ?? false;
+        return $this->user()?->hasPermission('ventas.cancelar') ?? false;
     }
 
     /**

@@ -27,7 +27,7 @@ class DevolucionController extends Controller implements HasMiddleware
     {
         return ['portal:TRABAJADOR',
             new Middleware('permiso:devoluciones.consultar', only: ['index', 'show']),
-            new Middleware('permiso:devoluciones.gestionar', except: ['index', 'show'])];
+            new Middleware('permiso:devoluciones.registrar', except: ['index', 'show'])];
     }
 
     public function __construct(
@@ -45,7 +45,7 @@ class DevolucionController extends Controller implements HasMiddleware
         $ventaId = $request->query('venta_id');
         $estado = $request->query('estado');
 
-        $devoluciones = Devolucion::with(['venta', 'usuario', 'detalles.ventaLote.lote.medicamento'])
+        $devoluciones = Devolucion::whereHas('venta', fn ($q) => $q->accesiblesPor($request->user()))->with(['venta', 'usuario:id,nombre,apellidos', 'detalles.ventaLote.lote.medicamento', 'detalles.ventaLote.lote:id,medicamento_id,numero_lote,fecha_caducidad'])
             ->when($ventaId, fn ($q) => $q->where('venta_id', (int) $ventaId))
             ->when($estado, fn ($q) => $q->where('estado', strtoupper((string) $estado)))
             ->orderBy('fecha_hora', 'desc')
@@ -60,19 +60,20 @@ class DevolucionController extends Controller implements HasMiddleware
      */
     public function show(Request $request, int $id): JsonResponse|View
     {
-        $devolucion = Devolucion::with([
+        $devolucion = Devolucion::whereHas('venta', fn ($q) => $q->accesiblesPor($request->user()))->with([
             'venta.detalles.medicamento',
             'usuario',
             'detalles.ventaLote.lote.medicamento',
+            'detalles.ventaLote.lote:id,medicamento_id,numero_lote,fecha_caducidad',
         ])->findOrFail($id);
 
         return $request->is('api/*') || $request->expectsJson()
             ? response()->json($devolucion) : view('devoluciones.show', compact('devolucion'));
     }
 
-    public function create(int $ventaId): View
+    public function create(Request $request, int $ventaId): View
     {
-        $venta = Venta::with('detalles.ventasLotes.lote.medicamento')->findOrFail($ventaId);
+        $venta = Venta::accesiblesPor($request->user())->with(['detalles.ventasLotes.lote.medicamento', 'detalles.ventasLotes.lote:id,medicamento_id,numero_lote,fecha_caducidad'])->findOrFail($ventaId);
         $devueltas = DetalleDevolucion::whereHas('devolucion', fn ($q) => $q
             ->where('venta_id', $ventaId)->whereIn('estado', ['APROBADA', 'PROCESADA']))
             ->selectRaw('venta_lote_id, SUM(cantidad) as cantidad_devuelta')
@@ -86,6 +87,7 @@ class DevolucionController extends Controller implements HasMiddleware
      */
     public function store(ProcesarDevolucionRequest $request, int $ventaId): JsonResponse|RedirectResponse
     {
+        Venta::accesiblesPor($request->user())->findOrFail($ventaId);
         $data = $request->validated();
         $token = $data['token_operacion'] ?? null;
         unset($data['token_operacion']);
@@ -113,6 +115,7 @@ class DevolucionController extends Controller implements HasMiddleware
                 $devolucion = $this->repeatedReturn($existing, $request, $huella);
             }
 
+            $devolucion->load(['usuario:id,nombre,apellidos', 'venta:id,folio,estado,usuario_id', 'detalles.ventaLote.lote:id,medicamento_id,numero_lote,fecha_caducidad']);
             if (! $request->is('api/*') && ! $request->expectsJson()) {
                 return redirect()->route('gestion.devoluciones.show', $devolucion->id)->with('status', 'Devolución procesada y trazabilidad registrada.');
             }

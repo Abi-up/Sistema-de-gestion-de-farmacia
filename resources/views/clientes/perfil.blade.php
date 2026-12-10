@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.cliente')
 @section('title', 'Mi perfil — Vitalis PharmaSys')
 @section('content')
 <section class="max-w-2xl py-6">

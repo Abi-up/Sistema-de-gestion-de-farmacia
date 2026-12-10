@@ -27,15 +27,14 @@ class RecepcionController extends Controller implements HasMiddleware
         return [
             'portal:TRABAJADOR',
             new Middleware('permiso:compras.consultar', only: ['index', 'show', 'pendientes']),
-            new Middleware('permiso:compras.gestionar', except: ['index', 'show', 'pendientes']),
+            new Middleware('permiso:recepciones.confirmar', except: ['index', 'show', 'pendientes']),
         ];
     }
 
     public function __construct(
         protected RecepcionService $recepcionService,
         protected CompraService $compraService
-    ) {
-    }
+    ) {}
 
     /**
      * Consulta el historial de recepciones registradas y las órdenes pendientes.

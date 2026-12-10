@@ -15,7 +15,7 @@ class ProcesarVentaRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission('ventas.gestionar') ?? false;
+        return $this->user()?->hasPermission('ventas.registrar') ?? false;
     }
 
     /**

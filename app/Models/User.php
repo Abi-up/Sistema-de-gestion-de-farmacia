@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -182,9 +181,7 @@ class User extends Authenticatable
             return false;
         }
 
-        return $this->roles()->where('activo', true)
-            ->whereHas('permisos', fn (Builder $query): Builder => $query->where('nombre', $permission))
-            ->exists();
+        return in_array($permission, $this->effectivePermissions(), true);
     }
 
     /** @return array<int, string> */
@@ -194,8 +191,13 @@ class User extends Authenticatable
             return [];
         }
 
-        return $this->roles()->where('activo', true)->with('permisos')->get()
-            ->flatMap(fn (Rol $role) => $role->permisos->pluck('nombre'))
+        $roles = $this->roles()->where('activo', true)->with('permisos')->get();
+        if ($roles->contains('nombre', 'Administrador')) {
+            $roles = $roles->where('nombre', 'Administrador');
+        }
+
+        return $roles->flatMap(fn (Rol $role) => $role->permisos->pluck('nombre')
+            ->intersect(config('rbac.roles.'.$role->nombre, [])))
             ->unique()->sort()->values()->all();
     }
 }

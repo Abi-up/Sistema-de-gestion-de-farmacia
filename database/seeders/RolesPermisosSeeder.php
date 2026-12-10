@@ -12,23 +12,21 @@ class RolesPermisosSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function (): void {
-            $initializeExistingRoles = ! Permiso::query()->exists();
+            $initialize = ! Permiso::exists();
             $permissions = [];
-
+            $new = [];
             foreach (config('rbac.permissions') as $name => $description) {
-                $permissions[$name] = Permiso::firstOrCreate(['nombre' => $name], [
-                    'descripcion' => $description,
-                    'modulo' => explode('.', $name)[0],
-                ])->id;
+                $permission = Permiso::firstOrCreate(['nombre' => $name], ['descripcion' => $description, 'modulo' => explode('.', $name)[0]]);
+                $permissions[$name] = $permission->id;
+                if ($permission->wasRecentlyCreated) {
+                    $new[] = $name;
+                }
             }
-
             foreach (config('rbac.roles') as $name => $allowed) {
                 $role = Rol::firstOrCreate(['nombre' => $name], ['activo' => true]);
-
-                if ($role->wasRecentlyCreated || $initializeExistingRoles) {
-                    $names = in_array('*', $allowed, true) ? array_keys($permissions) : $allowed;
-                    $role->permisos()->syncWithoutDetaching(array_map(fn (string $permission): int => $permissions[$permission], $names));
-                }
+                $existing = $role->permisos()->pluck('nombre')->all();
+                $names = $role->wasRecentlyCreated || $initialize ? $allowed : array_unique(array_merge(array_intersect($existing, $allowed), array_intersect($new, $allowed)));
+                $role->permisos()->sync(array_map(fn (string $permission): int => $permissions[$permission], $names));
             }
         });
     }

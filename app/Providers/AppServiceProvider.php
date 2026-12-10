@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Configuracion;
 use App\Models\User;
 use App\Services\PasswordBrokerManager;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -11,7 +12,9 @@ use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -28,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        view()->composer('layouts.public', function (View $view): void {
+            $view->with('datosFarmacia', Schema::hasTable('configuraciones')
+                ? Configuracion::pluck('valor', 'clave') : collect());
+        });
         Blade::if('permission', fn (string $permission): bool => auth()->user()?->hasPermission($permission) ?? false);
 
         RateLimiter::for('auth-portal', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));

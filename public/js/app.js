@@ -70,6 +70,7 @@ function initAppLauncher() {
     if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
       modal.classList.add('hidden');
       trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
     }
   });
 }
@@ -81,8 +82,17 @@ function initMobileMenu() {
 
   if (!menuBtn || !mobileNav) return;
 
-  menuBtn.addEventListener('click', () => {
-    mobileNav.classList.toggle('hidden');
+  const setMenuOpen = (open) => {
+    mobileNav.classList.toggle('hidden', !open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  };
+  menuBtn.addEventListener('click', () => setMenuOpen(menuBtn.getAttribute('aria-expanded') !== 'true'));
+  mobileNav.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenuOpen(false)));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
+      setMenuOpen(false);
+      menuBtn.focus();
+    }
   });
 }
 

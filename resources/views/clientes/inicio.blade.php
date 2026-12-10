@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.cliente')
 @section('title', 'Mi portal — Vitalis PharmaSys')
 @section('content')
 <section class="max-w-4xl py-8 space-y-8">
@@ -8,7 +8,7 @@
         <div class="flex flex-wrap gap-4 items-center mt-7">
             <a href="{{ route('clientes.apartados.create') }}" class="px-5 py-3 rounded-lg bg-[#1f7a8c] text-white font-semibold">Nuevo apartado</a>
             <a href="{{ route('clientes.apartados.index') }}" class="px-5 py-3 rounded-lg border border-[#1f7a8c] font-semibold">Mis apartados ({{ $vigentesCount }} vigentes)</a>
-            <a href="{{ route('catalogo.index') }}" class="underline">Consultar catálogo</a>
+            <a href="{{ route('clientes.catalogo.index') }}" class="underline">Consultar catálogo</a>
             <a href="{{ route('clientes.perfil') }}" class="underline">Revisar mi perfil</a>
         </div>
     </div>

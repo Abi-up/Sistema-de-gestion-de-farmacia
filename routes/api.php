@@ -6,14 +6,18 @@ use App\Http\Controllers\CaducidadController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\CuarentenaController;
+use App\Http\Controllers\DevolucionController;
+use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\LaboratorioController;
 use App\Http\Controllers\LoteController;
 use App\Http\Controllers\MarcaController;
+use App\Http\Controllers\MedicamentoController;
 use App\Http\Controllers\PresentacionController;
 use App\Http\Controllers\ProveedorController;
-use App\Http\Controllers\MedicamentoController;
-use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\RecepcionController;
+use App\Http\Controllers\RecetaController;
+use App\Http\Controllers\ReporteController;
+use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,17 +27,17 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
-    Route::get('ventas', [\App\Http\Controllers\VentaController::class, 'index'])->middleware('permiso:ventas.consultar');
-    Route::get('ventas/{id}', [\App\Http\Controllers\VentaController::class, 'show'])->whereNumber('id')->middleware('permiso:ventas.consultar');
-    Route::post('ventas', [\App\Http\Controllers\VentaController::class, 'store'])->middleware('permiso:ventas.gestionar');
-    Route::post('ventas/{id}/cancelar', [\App\Http\Controllers\VentaController::class, 'cancelar'])->whereNumber('id')->middleware('permiso:ventas.gestionar');
-    Route::get('devoluciones', [\App\Http\Controllers\DevolucionController::class, 'index'])->middleware('permiso:devoluciones.consultar');
-    Route::get('devoluciones/{id}', [\App\Http\Controllers\DevolucionController::class, 'show'])->whereNumber('id')->middleware('permiso:devoluciones.consultar');
-    Route::post('ventas/{ventaId}/devoluciones', [\App\Http\Controllers\DevolucionController::class, 'store'])->whereNumber('ventaId')->middleware('permiso:devoluciones.gestionar');
-    Route::get('recetas', [\App\Http\Controllers\RecetaController::class, 'index'])->middleware('permiso:recetas.consultar');
-    Route::get('recetas/{id}', [\App\Http\Controllers\RecetaController::class, 'show'])->whereNumber('id')->middleware('permiso:recetas.consultar');
-    Route::post('recetas', [\App\Http\Controllers\RecetaController::class, 'store'])->middleware('permiso:recetas.gestionar');
-    Route::get('reportes', [\App\Http\Controllers\ReporteController::class, 'index'])->middleware('permiso:reportes.consultar');
+    Route::get('ventas', [VentaController::class, 'index'])->middleware('permiso:ventas.consultar');
+    Route::get('ventas/{id}', [VentaController::class, 'show'])->whereNumber('id')->middleware('permiso:ventas.consultar');
+    Route::post('ventas', [VentaController::class, 'store'])->middleware('permiso:ventas.registrar');
+    Route::post('ventas/{id}/cancelar', [VentaController::class, 'cancelar'])->whereNumber('id')->middleware('permiso:ventas.cancelar');
+    Route::get('devoluciones', [DevolucionController::class, 'index'])->middleware('permiso:devoluciones.consultar');
+    Route::get('devoluciones/{id}', [DevolucionController::class, 'show'])->whereNumber('id')->middleware('permiso:devoluciones.consultar');
+    Route::post('ventas/{ventaId}/devoluciones', [DevolucionController::class, 'store'])->whereNumber('ventaId')->middleware('permiso:devoluciones.registrar');
+    Route::get('recetas', [RecetaController::class, 'index'])->middleware('permiso:recetas.consultar');
+    Route::get('recetas/{id}', [RecetaController::class, 'show'])->whereNumber('id')->middleware('permiso:recetas.consultar');
+    Route::post('recetas', [RecetaController::class, 'store'])->middleware('permiso:recetas.gestionar');
+    Route::get('reportes', [ReporteController::class, 'index'])->middleware('permiso:reportes.consultar');
     foreach ([
         'categorias' => CategoriaController::class,
         'presentaciones' => PresentacionController::class,
@@ -61,23 +65,24 @@ Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
     Route::get('recepciones', [RecepcionController::class, 'index'])->middleware('permiso:compras.consultar');
     Route::get('recepciones/pendientes', [RecepcionController::class, 'pendientes'])->middleware('permiso:compras.consultar');
     Route::get('recepciones/{recepcion}', [RecepcionController::class, 'show'])->whereNumber('recepcion')->middleware('permiso:compras.consultar');
-    Route::post('compras/{compra}/recepciones', [RecepcionController::class, 'store'])->whereNumber('compra')->middleware('permiso:compras.gestionar');
-    Route::get('lotes', [LoteController::class, 'index'])->middleware('permiso:inventario.consultar');
-    Route::get('lotes/{lote}', [LoteController::class, 'show'])->whereNumber('lote')->middleware('permiso:inventario.consultar');
-    Route::get('inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.consultar');
-    Route::get('inventario/movimientos', [InventarioController::class, 'movimientos'])->middleware('permiso:inventario.consultar');
-    Route::get('inventario/ajustes', [InventarioController::class, 'ajustes'])->middleware('permiso:inventario.consultar');
-    Route::post('inventario/ajustes', [InventarioController::class, 'storeAjuste'])->middleware('permiso:inventario.gestionar');
-    Route::post('inventario/movimientos', [InventarioController::class, 'storeMovimiento'])->middleware('permiso:inventario.gestionar');
+    Route::post('compras/{compra}/recepciones', [RecepcionController::class, 'store'])->whereNumber('compra')->middleware('permiso:recepciones.confirmar');
+    Route::get('lotes', [LoteController::class, 'index'])->middleware('permiso:inventario.detalle');
+    Route::get('lotes/{lote}', [LoteController::class, 'show'])->whereNumber('lote')->middleware('permiso:inventario.detalle');
+    Route::get('disponibilidad', [InventarioController::class, 'disponibilidad'])->middleware('permiso:inventario.consultar');
+    Route::get('inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.detalle');
+    Route::get('inventario/movimientos', [InventarioController::class, 'movimientos'])->middleware('permiso:inventario.detalle');
+    Route::get('inventario/ajustes', [InventarioController::class, 'ajustes'])->middleware('permiso:inventario.detalle');
+    Route::post('inventario/ajustes', [InventarioController::class, 'storeAjuste'])->middleware('permiso:inventario.ajustar');
+    Route::post('inventario/movimientos', [InventarioController::class, 'storeMovimiento'])->middleware('permiso:inventario.ajustar');
     Route::get('inventario/medicamentos/{medicamento}/stock', [InventarioController::class, 'stockTotal'])->whereNumber('medicamento')->middleware('permiso:inventario.consultar');
-    Route::get('inventario/medicamentos/{medicamento}/fefo', [InventarioController::class, 'lotesFefo'])->whereNumber('medicamento')->middleware('permiso:inventario.consultar');
-    Route::get('cuarentena', [CuarentenaController::class, 'index'])->middleware('permiso:inventario.consultar');
+    Route::get('inventario/medicamentos/{medicamento}/fefo', [InventarioController::class, 'lotesFefo'])->whereNumber('medicamento')->middleware('permiso:inventario.detalle');
+    Route::get('cuarentena', [CuarentenaController::class, 'index'])->middleware('permiso:inventario.detalle');
     Route::post('cuarentena', [CuarentenaController::class, 'store'])->middleware('permiso:inventario.gestionar');
     Route::post('cuarentena/{lote}/liberar', [CuarentenaController::class, 'liberar'])->whereNumber('lote')->middleware('permiso:inventario.gestionar');
     Route::post('cuarentena/{lote}/rechazar', [CuarentenaController::class, 'rechazar'])->whereNumber('lote')->middleware('permiso:inventario.gestionar');
-    Route::get('caducidades/caducados', [CaducidadController::class, 'caducados'])->middleware('permiso:inventario.consultar');
-    Route::get('caducidades/por-caducar', [CaducidadController::class, 'porCaducar'])->middleware('permiso:inventario.consultar');
-    Route::get('caducidades/resumen', [CaducidadController::class, 'resumen'])->middleware('permiso:inventario.consultar');
+    Route::get('caducidades/caducados', [CaducidadController::class, 'caducados'])->middleware('permiso:inventario.detalle');
+    Route::get('caducidades/por-caducar', [CaducidadController::class, 'porCaducar'])->middleware('permiso:inventario.detalle');
+    Route::get('caducidades/resumen', [CaducidadController::class, 'resumen'])->middleware('permiso:inventario.detalle');
     Route::post('caducidades/sincronizar', [CaducidadController::class, 'sincronizar'])->middleware('permiso:inventario.gestionar');
     Route::get('apartados', [ApartadoAdminController::class, 'index'])->middleware('permiso:apartados.consultar');
     Route::post('apartados/vencer-expirados', [ApartadoAdminController::class, 'vencerExpirados'])->middleware('permiso:apartados.gestionar');

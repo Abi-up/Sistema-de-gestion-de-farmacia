@@ -30,7 +30,8 @@ class VentaController extends Controller implements HasMiddleware
     {
         return ['portal:TRABAJADOR',
             new Middleware('permiso:ventas.consultar', only: ['index', 'show']),
-            new Middleware('permiso:ventas.gestionar', except: ['index', 'show'])];
+            new Middleware('permiso:ventas.registrar', only: ['create', 'store']),
+            new Middleware('permiso:ventas.cancelar', only: ['cancelar'])];
     }
 
     public function __construct(protected VentaService $ventaService) {}
@@ -42,14 +43,14 @@ class VentaController extends Controller implements HasMiddleware
             'folio' => ['nullable', 'string', 'max:100'], 'fecha' => ['nullable', 'date'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
         ]);
-        $ventas = Venta::with('usuario')->withCount('detalles')
+        $ventas = Venta::accesiblesPor($request->user())->with('usuario:id,nombre,apellidos')->withCount('detalles')
             ->when($filters['estado'] ?? null, fn ($q, $value) => $q->where('estado', $value))
             ->when($filters['folio'] ?? null, fn ($q, $value) => $q->where('folio', 'like', '%'.$value.'%'))
             ->when($filters['fecha'] ?? null, fn ($q, $value) => $q->whereDate('fecha_hora', $value))
             ->orderByDesc('fecha_hora')->orderByDesc('id')
             ->paginate((int) ($filters['per_page'] ?? 20))->withQueryString();
         if ($request->is('api/*') || $request->expectsJson()) {
-            $ventas->getCollection()->load(['detalles.medicamento', 'recetas']);
+            $ventas->getCollection()->load(['detalles.medicamento', 'recetas:id,folio']);
 
             return response()->json($ventas);
         }
@@ -72,7 +73,7 @@ class VentaController extends Controller implements HasMiddleware
 
     public function show(Request $request, int $id): JsonResponse|View
     {
-        $venta = Venta::with(['usuario', 'detalles.medicamento.presentacion', 'detalles.ventasLotes.lote',
+        $venta = Venta::accesiblesPor($request->user())->with(['usuario:id,nombre,apellidos', 'detalles.medicamento.presentacion', 'detalles.ventasLotes.lote:id,medicamento_id,numero_lote,fecha_caducidad',
             'recetas.detalles', 'devoluciones.detalles', 'apartado'])->findOrFail($id);
 
         return $request->is('api/*') || $request->expectsJson()
@@ -123,6 +124,8 @@ class VentaController extends Controller implements HasMiddleware
                 $venta = $this->repeatedSale($existing, $request, $huella);
             }
 
+            $venta->load(['usuario:id,nombre,apellidos', 'recetas:id,folio', 'detalles.ventasLotes.lote:id,medicamento_id,numero_lote,fecha_caducidad']);
+
             return $request->is('api/*') || $request->expectsJson()
                 ? response()->json(['message' => 'Venta registrada.', 'venta' => $venta], 201)
                 : redirect()->route('gestion.ventas.show', $venta->id)->with('status', 'Venta registrada. Entrega el ticket al cliente.');
@@ -139,11 +142,12 @@ class VentaController extends Controller implements HasMiddleware
             throw new VentaException('La operación ya se utilizó con otros datos. Inicia una nueva venta.');
         }
 
-        return $venta->load(['detalles.medicamento', 'detalles.ventasLotes.lote']);
+        return $venta->load(['detalles.medicamento', 'detalles.ventasLotes.lote:id,medicamento_id,numero_lote,fecha_caducidad']);
     }
 
     public function cancelar(CancelarVentaRequest $request, int $id): JsonResponse|RedirectResponse
     {
+        Venta::accesiblesPor($request->user())->findOrFail($id);
         try {
             $venta = $this->ventaService->cancelarVenta($id, $request->user(), $request->validated('motivo'));
 

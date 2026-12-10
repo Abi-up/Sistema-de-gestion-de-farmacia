@@ -8,6 +8,7 @@ use App\Http\Requests\RegistrarMovimientoRequest;
 use App\Models\Lote;
 use App\Models\Medicamento;
 use App\Models\MovimientoInventario;
+use App\Services\DisponibilidadApartadoService;
 use App\Services\InventarioService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -24,14 +25,31 @@ class InventarioController extends Controller implements HasMiddleware
     {
         return [
             'portal:TRABAJADOR',
-            new Middleware('permiso:inventario.consultar', only: ['index', 'stockTotal', 'lotesFefo', 'movimientos', 'ajustes']),
-            new Middleware('permiso:inventario.gestionar', except: ['index', 'stockTotal', 'lotesFefo', 'movimientos', 'ajustes']),
+            new Middleware('permiso:inventario.consultar', only: ['disponibilidad', 'stockTotal']),
+            new Middleware('permiso:inventario.detalle', only: ['index', 'lotesFefo', 'movimientos', 'ajustes']),
+            new Middleware('permiso:inventario.ajustar', only: ['createAjuste', 'storeAjuste', 'storeMovimiento']),
         ];
     }
 
     public function __construct(
         protected InventarioService $inventarioService
-    ) {
+    ) {}
+
+    public function disponibilidad(Request $request): View|JsonResponse
+    {
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:150']]);
+        $medicamentos = Medicamento::where('activo', true)->buscar($filters['q'] ?? null)->with('presentacion:id,nombre')
+            ->orderBy('nombre')->paginate(20, ['id', 'nombre', 'principio_activo', 'presentacion_id', 'precio_venta', 'requiere_receta'])->withQueryString();
+        $disponibilidad = app(DisponibilidadApartadoService::class)->obtenerDisponibilidadPorMedicamentos($medicamentos->pluck('id')->all());
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json($medicamentos->through(fn (Medicamento $med): array => [
+                'id' => $med->id, 'nombre' => $med->nombre, 'principio_activo' => $med->principio_activo,
+                'presentacion' => $med->presentacion?->nombre, 'precio_venta' => $med->precio_venta,
+                'requiere_receta' => $med->requiere_receta, 'disponible' => $disponibilidad[$med->id] ?? 0,
+            ]));
+        }
+
+        return view('inventario.disponibilidad', compact('medicamentos', 'disponibilidad'));
     }
 
     /**

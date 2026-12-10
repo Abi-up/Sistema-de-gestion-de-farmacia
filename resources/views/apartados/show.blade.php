@@ -16,7 +16,7 @@
                 <span class="px-4 py-2 rounded-lg bg-[#e6f7f2] text-[#0f6b4f] text-sm font-semibold">
                     Entregado · Venta {{ $apartado->venta->folio }}
                 </span>
-                @permission('ventas.consultar')<a class="underline text-sm" href="{{ route('gestion.ventas.show', $apartado->venta_id) }}">Ver e imprimir ticket</a>@endpermission
+                @if (auth()->user()->hasPermission('ventas.consultar') && $apartado->venta->usuario_id === auth()->id())<a class="underline text-sm" href="{{ route('gestion.ventas.show', $apartado->venta_id) }}">Ver e imprimir ticket</a>@endif
             @endif
         </div>
     </div>
@@ -90,7 +90,7 @@
                         <th scope="col" class="p-4">Medicamento / Presentación</th>
                         <th scope="col" class="p-4">Cantidad</th>
                         <th scope="col" class="p-4">Stock apto</th>
-                        <th scope="col" class="p-4">Lotes FEFO disponibles</th>
+                        @permission('inventario.detalle')<th scope="col" class="p-4">Lotes FEFO disponibles</th>@endpermission
                         <th scope="col" class="p-4">Receta</th>
                         <th scope="col" class="p-4">Precio ref.</th>
                     </tr>
@@ -107,13 +107,13 @@
                             </td>
                             <td class="p-4 tabular-nums font-semibold">{{ $detalle->cantidad }}</td>
                             <td class="p-4 tabular-nums">{{ $infoFefo['stock_apto'] }}</td>
-                            <td class="p-4 text-xs">
+                            @permission('inventario.detalle')<td class="p-4 text-xs">
                                 @forelse ($infoFefo['lotes_fefo'] as $lote)
                                     <span class="block tabular-nums">{{ $lote->numero_lote }} ({{ $lote->cantidad_disponible }} u., cad {{ $lote->fecha_caducidad?->format('d/m/Y') }})</span>
                                 @empty
                                     <span class="text-[#ba1a1a] dark:text-[#ffb4ab]">Sin lotes aptos</span>
                                 @endforelse
-                            </td>
+                            </td>@endpermission
                             <td class="p-4">{{ $detalle->requiere_receta ? 'Obligatoria' : 'No requiere' }}</td>
                             <td class="p-4 tabular-nums">{{ $detalle->precio_unitario_referencia !== null ? '$ '.number_format((float) $detalle->precio_unitario_referencia, 2) : 'En farmacia' }}</td>
                         </tr>
@@ -149,7 +149,7 @@
                 @endif
             @endpermission
 
-            @if ($apartado->puedeEntregarse() && auth()->user()->hasPermission('apartados.entregar') && auth()->user()->hasPermission('ventas.gestionar'))
+            @if ($apartado->puedeEntregarse() && auth()->user()->hasPermission('apartados.entregar') && auth()->user()->hasPermission('ventas.registrar'))
                 <div class="border border-[#bfdbf7] dark:border-[#315169] rounded-xl bg-white dark:bg-[#0d1e2b] p-6 space-y-4">
                     <h2 class="text-lg font-semibold">Entregar apartado y registrar venta</h2>
                     @permission('recetas.gestionar')<a class="underline text-sm" href="{{ route('gestion.recetas.create') }}">Registrar receta presentada en mostrador</a>@endpermission

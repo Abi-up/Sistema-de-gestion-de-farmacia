@@ -8,7 +8,7 @@ class RegistrarAjusteRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission('inventario.gestionar') ?? false;
+        return $this->user()?->hasPermission('inventario.ajustar') ?? false;
     }
 
     /** @return array<string, string> */

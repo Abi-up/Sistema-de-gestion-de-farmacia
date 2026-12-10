@@ -8,7 +8,7 @@ class RegistrarRecepcionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission('compras.gestionar') ?? false;
+        return $this->user()?->hasPermission('recepciones.confirmar') ?? false;
     }
 
     /** @return array<string, string> */

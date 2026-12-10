@@ -19,12 +19,12 @@
 @endforeach</dl>
     <div class="print:hidden space-y-4">
 
-@permission('devoluciones.gestionar')
+@permission('devoluciones.registrar')
 @if (in_array($venta->estado, ['COMPLETADA', 'DEVUELTA_PARCIAL'], true))<a class="inline-block px-4 py-3 rounded-lg border border-[#1f7a8c]" href="{{ route('gestion.devoluciones.create', $venta->id) }}">Procesar devolución</a>
 @endif
 @endpermission
 
-@permission('ventas.gestionar')
+@permission('ventas.cancelar')
 @if ($venta->estado === 'COMPLETADA')<details><summary class="cursor-pointer py-3 font-semibold">Cancelar esta venta</summary><form method="POST" action="{{ route('gestion.ventas.cancelar', $venta->id) }}" class="mt-3 max-w-lg space-y-3">@csrf<x-form-field name="motivo" label="Motivo de cancelación" required maxlength="500" /><p class="text-sm">La cancelación reintegra las unidades a sus lotes y conserva el historial del ticket.</p><button class="px-4 py-3 rounded-lg bg-[#ba1a1a] text-white">Confirmar cancelación</button></form></details>
 @endif
 @endpermission

@@ -20,10 +20,10 @@
         </div>
         @php($isSelf = $trabajador->id === auth()->id())
         <fieldset class="space-y-3">
-            <legend class="font-semibold mb-3">Roles</legend>
+            <legend class="font-semibold mb-3">Rol de trabajo</legend>
             @foreach ($roles as $rol)
                 @php($selected = in_array($rol->id, (array) old('roles', $trabajador->exists ? $trabajador->roles->pluck('id')->all() : [])))
-                <label class="flex gap-3 items-center min-h-11"><input type="checkbox" name="roles[]" value="{{ $rol->id }}" @checked($selected) @disabled($isSelf)>{{ $rol->nombre }}</label>
+                <label class="flex gap-3 items-center min-h-11"><input type="radio" name="roles[]" value="{{ $rol->id }}" @checked($selected) @disabled($isSelf)>{{ $rol->nombre }}</label>
                 @if ($isSelf && $selected)<input type="hidden" name="roles[]" value="{{ $rol->id }}">@endif
             @endforeach
         </fieldset>

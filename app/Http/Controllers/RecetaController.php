@@ -38,7 +38,7 @@ class RecetaController extends Controller implements HasMiddleware
     /**
      * Consulta el catálogo de recetas médicas registradas.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $folio = $request->query('folio');
         $cedula = $request->query('cedula_profesional');
@@ -51,15 +51,15 @@ class RecetaController extends Controller implements HasMiddleware
             ->orderBy('fecha_registro', 'desc')
             ->paginate((int) $request->query('per_page', 20));
 
-        return response()->json($recetas);
+        return $request->is('api/*') || $request->expectsJson() ? response()->json($recetas) : view('recetas.index', compact('recetas'));
     }
 
     /**
      * Consulta el detalle y prescripciones de una receta específica.
      */
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        $receta = Receta::with(['detalles.medicamento', 'ventas'])->findOrFail($id);
+        $receta = Receta::with(['detalles.medicamento', 'ventas' => fn ($q) => $q->accesiblesPor($request->user())])->findOrFail($id);
 
         return response()->json($receta);
     }

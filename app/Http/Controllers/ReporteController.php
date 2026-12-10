@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bitacora;
+use App\Models\CajaTurno;
 use App\Models\Categoria;
+use App\Models\Devolucion;
+use App\Models\Venta;
 use App\Services\ReporteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,19 +22,31 @@ class ReporteController extends Controller implements HasMiddleware
         'ventas' => 'Ventas por periodo', 'existencias' => 'Existencias de la farmacia',
         'caducidades' => 'Lotes próximos a caducar y caducados', 'movimientos' => 'Movimientos de inventario',
         'mas-vendidos' => 'Productos más vendidos', 'compras-pendientes' => 'Compras y recepciones pendientes',
-        'devoluciones' => 'Devoluciones por periodo', 'trazabilidad' => 'Trazabilidad de un lote',
+        'devoluciones' => 'Devoluciones por periodo', 'trazabilidad' => 'Trazabilidad de un lote', 'caja' => 'Turnos y arqueos de caja',
     ];
 
     /** @return array<int, Middleware|string> */
     public static function middleware(): array
     {
-        return ['portal:TRABAJADOR', 'permiso:reportes.consultar', new Middleware('rol:Administrador', only: ['bitacora'])];
+        return ['portal:TRABAJADOR', new Middleware('permiso:reportes.consultar', only: ['index']),
+            new Middleware('permiso:bitacora.consultar', only: ['bitacora']),
+            new Middleware('permiso:historial.consultar', only: ['historial'])];
     }
 
     public function __construct(protected ReporteService $reportes) {}
 
     public function index(Request $request): View|JsonResponse|StreamedResponse
     {
+        $actor = $request->user();
+        $allowed = $actor->hasPermission('reportes.generales') ? array_keys(self::TIPOS) : [];
+        if ($actor->hasPermission('reportes.inventario')) {
+            $allowed = array_merge($allowed, ['existencias', 'caducidades', 'movimientos', 'compras-pendientes']);
+        }
+        if ($actor->hasPermission('reportes.comerciales')) {
+            $allowed = array_merge($allowed, ['ventas', 'devoluciones', 'caja']);
+        }
+        abort_if($allowed === [], 403);
+        $tipos = array_intersect_key(self::TIPOS, array_flip($allowed));
         $filters = $request->validate([
             'tipo' => ['nullable', Rule::in(array_keys(self::TIPOS))],
             'desde' => ['nullable', 'date_format:Y-m-d'],
@@ -41,11 +56,15 @@ class ReporteController extends Controller implements HasMiddleware
             'dias' => ['nullable', 'integer', 'between:1,365'],
             'formato' => ['nullable', 'in:csv'],
         ]);
-        $tipo = $filters['tipo'] ?? 'ventas';
+        $tipo = $filters['tipo'] ?? array_key_first($tipos);
+        abort_unless(in_array($tipo, $allowed, true), 403, 'Este reporte no está autorizado para tu cuenta.');
         $desde = $filters['desde'] ?? today()->startOfMonth()->toDateString();
         $hasta = $filters['hasta'] ?? today()->toDateString();
         abort_if($desde > $hasta, 422, 'La fecha inicial no puede ser posterior a la final.');
         $data = match ($tipo) {
+            'caja' => CajaTurno::whereDate('apertura', '>=', $desde)->whereDate('apertura', '<=', $hasta)
+                ->when(! $actor->hasPermission('reportes.generales'), fn ($q) => $q->where('usuario_id', $actor->id))
+                ->get(['id', 'usuario_id', 'apertura', 'cierre', 'fondo_centavos', 'esperado_centavos', 'contado_centavos'])->toArray(),
             'existencias' => $this->reportes->reporteExistencias(isset($filters['categoria_id']) ? (int) $filters['categoria_id'] : null),
             'caducidades' => $this->reportes->reporteLotesPorCaducarYCaducados((int) ($filters['dias'] ?? 30)),
             'movimientos' => $this->reportes->reporteMovimientosInventario($desde, $hasta),
@@ -55,6 +74,20 @@ class ReporteController extends Controller implements HasMiddleware
             'trazabilidad' => $this->reportes->reporteTrazabilidadLote((int) $filters['lote_id']),
             default => $this->reportes->reporteVentasPorPeriodo($desde, $hasta),
         };
+        if (! $actor->hasPermission('reportes.generales')) {
+            if ($tipo === 'ventas') {
+                $ventas = Venta::where('usuario_id', $actor->id)->whereBetween('fecha_hora', [$desde.' 00:00:00', $hasta.' 23:59:59'])->where('estado', '!=', 'CANCELADA');
+                $data = ['total_ventas' => (clone $ventas)->count(), 'total' => (clone $ventas)->sum('total'), 'ventas' => $ventas->get(['id', 'folio', 'fecha_hora', 'total', 'estado'])->toArray()];
+            } elseif ($tipo === 'devoluciones') {
+                $data = Devolucion::where('usuario_id', $actor->id)->whereBetween('fecha_hora', [$desde.' 00:00:00', $hasta.' 23:59:59'])->get(['id', 'venta_id', 'fecha_hora', 'estado', 'motivo'])->toArray();
+            } elseif ($tipo === 'compras-pendientes') {
+                $data = array_map(function (array $row): array {
+                    unset($row['total']);
+
+                    return $row;
+                }, $data);
+            }
+        }
         if ($request->is('api/*') || $request->expectsJson()) {
             return response()->json(['tipo' => $tipo, 'desde' => $desde, 'hasta' => $hasta, 'datos' => $data]);
         }
@@ -77,7 +110,7 @@ class ReporteController extends Controller implements HasMiddleware
             }, 'reporte-'.$tipo.'-'.$hasta.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
         }
 
-        return view('reportes.index', ['tipos' => self::TIPOS, 'tipo' => $tipo, 'desde' => $desde,
+        return view('reportes.index', ['tipos' => $tipos, 'tipo' => $tipo, 'desde' => $desde,
             'hasta' => $hasta, 'sections' => $sections, 'categorias' => Categoria::orderBy('nombre')->get(['id', 'nombre'])]);
     }
 
@@ -122,9 +155,10 @@ class ReporteController extends Controller implements HasMiddleware
 
     public function bitacora(Request $request): View
     {
-        $filters = $request->validate(['modulo' => ['nullable', 'string', 'max:50'],
+        $filters = $request->validate(['modulo' => ['nullable', 'string', 'max:50'], 'usuario_id' => ['nullable', 'integer', 'exists:usuarios,id'],
             'desde' => ['nullable', 'date_format:Y-m-d'], 'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde']]);
         $eventos = Bitacora::with('usuario')
+            ->when($filters['usuario_id'] ?? null, fn ($q, $id) => $q->where('usuario_id', $id))
             ->when($filters['modulo'] ?? null, fn ($q, $value) => $q->where('modulo', $value))
             ->when($filters['desde'] ?? null, fn ($q, $value) => $q->whereDate('fecha_hora', '>=', $value))
             ->when($filters['hasta'] ?? null, fn ($q, $value) => $q->whereDate('fecha_hora', '<=', $value))
@@ -132,5 +166,10 @@ class ReporteController extends Controller implements HasMiddleware
 
         return view('reportes.bitacora', ['eventos' => $eventos,
             'modulos' => Bitacora::distinct()->orderBy('modulo')->pluck('modulo')]);
+    }
+
+    public function historial(Request $request): View
+    {
+        return $this->bitacora($request);
     }
 }

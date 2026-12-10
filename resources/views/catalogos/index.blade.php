@@ -1,6 +1,11 @@
 @extends('layouts.app')
 @section('title', $catalogo['title'].' — Vitalis PharmaSys')
 @section('content')
+@if ($resource !== 'proveedores')
+<nav aria-label="Catálogos de medicamentos" class="flex flex-wrap gap-5 mb-7 text-sm">
+@foreach (['categorias' => 'Categorías', 'marcas' => 'Marcas', 'laboratorios' => 'Laboratorios', 'presentaciones' => 'Presentaciones'] as $key => $label)<a href="{{ route('gestion.'.$key.'.index') }}" class="underline py-2" @if ($resource === $key) aria-current="page" @endif>{{ $label }}</a>@endforeach
+</nav>
+@endif
 <div class="flex flex-wrap justify-between items-start gap-4 mb-7">
     <div><h1 class="font-brand text-3xl font-bold">{{ $catalogo['title'] }}</h1><p class="text-sm mt-2 text-[#526e7d] dark:text-[#a1b8c7]">Catálogo de la farmacia. Los registros desactivados conservan su historial.</p></div>
     @permission($catalogo['permission'].'.gestionar')<a class="px-5 py-3 rounded-lg bg-[#1f7a8c] text-white font-semibold" href="{{ route('gestion.'.$resource.'.create') }}">Registrar</a>@endpermission

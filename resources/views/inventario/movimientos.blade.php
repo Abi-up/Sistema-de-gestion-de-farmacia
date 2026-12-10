@@ -9,7 +9,7 @@
         </div>
         <div class="flex flex-wrap gap-3">
             <a class="px-4 py-2.5 rounded-lg border border-[#1f7a8c] text-sm font-semibold" href="{{ route('gestion.inventario.index') }}">Ver inventario</a>
-            @permission('inventario.gestionar')
+            @permission('inventario.ajustar')
                 <a class="px-4 py-2.5 rounded-lg bg-[#1f7a8c] text-white text-sm font-semibold" href="{{ route('gestion.inventario.ajustes.create') }}">Registrar ajuste</a>
             @endpermission
         </div>

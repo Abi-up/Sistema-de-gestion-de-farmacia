@@ -7,18 +7,25 @@ use App\Models\Rol;
 use App\Models\User;
 use App\Services\TrabajadorService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\View\View;
 
-class TrabajadorController extends Controller
+class TrabajadorController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return ['portal:TRABAJADOR', new Middleware('permiso:trabajadores.consultar', only: ['index']), new Middleware('permiso:trabajadores.gestionar', except: ['index'])];
+    }
+
     public function index(): View
     {
-        return view('admin.trabajadores.index', ['usuarios' => User::with('roles')->orderBy('nombre')->paginate(20)]);
+        return view('admin.trabajadores.index', ['usuarios' => User::with('roles')->where('tipo_cuenta', User::TRABAJADOR)->orderBy('nombre')->paginate(20)]);
     }
 
     public function create(): View
     {
-        return $this->form(new User());
+        return $this->form(new User);
     }
 
     public function edit(User $trabajador): View

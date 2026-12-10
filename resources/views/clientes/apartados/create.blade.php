@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.cliente')
 @section('title', 'Nuevo apartado — Vitalis PharmaSys')
 @section('content')
 @php

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.cliente')
 @section('title', $apartado->folio.' — Mi apartado')
 @section('content')
 <section class="max-w-4xl space-y-8">

@@ -16,7 +16,7 @@ class EntregarApartadoRequest extends FormRequest
     public function authorize(): bool
     {
         return ($this->user()?->hasPermission('apartados.entregar') ?? false)
-            && ($this->user()?->hasPermission('ventas.gestionar') ?? false);
+            && ($this->user()?->hasPermission('ventas.registrar') ?? false);
     }
 
     /** @return array<string, string> */

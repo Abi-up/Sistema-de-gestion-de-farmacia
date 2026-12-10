@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends(request()->routeIs('clientes.*') ? 'layouts.cliente' : 'layouts.public')
 @section('title', 'Catálogo de medicamentos — Vitalis PharmaSys')
 @section('content')
 <section class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
@@ -8,7 +8,7 @@
 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">@forelse ($productos as $producto)
 @php($disponibleApartar = $disponibilidadApartados[$producto->id] ?? 0)
 <article class="border-t border-[#bfdbf7] py-6">
-    <h2 class="font-brand text-2xl font-bold"><a class="hover:underline" href="{{ route('catalogo.show', $producto->id) }}">{{ $producto->nombre }}</a></h2><p class="mt-2 text-sm">{{ $producto->presentacion->nombre }}</p><p class="mt-2 text-sm text-[#526e7d] dark:text-[#a1b8c7]">{{ $producto->principio_activo }}</p>
+    <h2 class="font-brand text-2xl font-bold"><a class="hover:underline" href="{{ route(request()->routeIs('clientes.*') ? 'clientes.catalogo.show' : 'catalogo.show', $producto->id) }}">{{ $producto->nombre }}</a></h2><p class="mt-2 text-sm">{{ $producto->presentacion->nombre }}</p><p class="mt-2 text-sm text-[#526e7d] dark:text-[#a1b8c7]">{{ $producto->principio_activo }}</p>
     <p class="mt-4 text-sm break-words">{{ \Illuminate\Support\Str::limit($producto->descripcion, 160) }}</p><p class="mt-4 font-semibold tabular-nums">{{ $producto->precio_venta === null ? 'Consulta el precio en la farmacia' : '$ '.number_format((float) $producto->precio_venta, 2) }}</p>
     @if ($disponibleApartar > 0)
         <p class="mt-3 text-sm text-[#0f6b4f] dark:text-[#b8ebd9]">Disponible en farmacia @auth @if (auth()->user()->tipo_cuenta === 'CLIENTE') · <span class="tabular-nums">{{ $disponibleApartar }} disponibles para apartar</span> @endif @endauth</p>
@@ -17,7 +17,7 @@
     @endif
     @if ($producto->requiere_receta)<p class="mt-2 text-sm font-semibold">Requiere receta médica para su entrega.</p>@endif
     <div class="mt-5 flex flex-wrap items-center gap-4">
-        <a class="underline underline-offset-4 text-sm font-semibold" href="{{ route('catalogo.show', $producto->id) }}">Consultar producto</a>
+        <a class="underline underline-offset-4 text-sm font-semibold" href="{{ route(request()->routeIs('clientes.*') ? 'clientes.catalogo.show' : 'catalogo.show', $producto->id) }}">Consultar producto</a>
         @auth
             @if (auth()->user()->tipo_cuenta === 'CLIENTE' && $disponibleApartar > 0)
                 <a class="px-3 py-1.5 rounded-lg bg-[#1f7a8c] text-white text-xs font-semibold" href="{{ route('clientes.apartados.create', ['medicamento_id' => $producto->id]) }}">Apartar</a>

@@ -10,7 +10,7 @@
         <a class="px-5 py-3 rounded-lg border border-[#1f7a8c] text-sm font-semibold" href="{{ route('gestion.compras.index') }}">Ver todas las compras</a>
     </div>
 
-    @permission('compras.gestionar')
+    @permission('recepciones.confirmar')
         <section class="space-y-3">
             <h2 class="text-xl font-semibold">Órdenes pendientes de recepción</h2>
             <div class="overflow-x-auto border border-[#e8eff5] dark:border-[#1a3549] bg-white dark:bg-[#0d1e2b] rounded-xl">

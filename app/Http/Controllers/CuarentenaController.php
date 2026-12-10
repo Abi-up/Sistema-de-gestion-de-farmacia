@@ -24,15 +24,14 @@ class CuarentenaController extends Controller implements HasMiddleware
     {
         return [
             'portal:TRABAJADOR',
-            new Middleware('permiso:inventario.consultar', only: ['index']),
+            new Middleware('permiso:inventario.detalle', only: ['index']),
             new Middleware('permiso:inventario.gestionar', except: ['index']),
         ];
     }
 
     public function __construct(
         protected CuarentenaService $cuarentenaService
-    ) {
-    }
+    ) {}
 
     /**
      * Consulta lotes retenidos en cuarentena y su historial de cambios de estado.

@@ -1,26 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Panel de trabajadores — Vitalis PharmaSys')
+@section('title', 'Dashboard — Vitalis PharmaSys')
 @section('content')
-<section class="py-7 max-w-4xl">
-    <h1 class="font-brand text-3xl sm:text-4xl font-bold">Tu espacio de trabajo</h1>
-    <p class="mt-4 text-[#526e7d] dark:text-[#a1b8c7] leading-relaxed">Bienvenido, {{ auth()->user()->nombre }}. Estas son las funciones autorizadas para tu cuenta.</p>
-    <div class="mt-9 flex flex-wrap gap-4">
-        @permission('compras.gestionar')<a href="{{ route('gestion.compras.create') }}" class="rounded-lg bg-[#1f7a8c] text-white font-semibold px-5 py-3">Nueva orden de compra</a>@endpermission
-        @permission('compras.consultar')<a href="{{ route('gestion.recepciones.index') }}" class="rounded-lg border border-[#1f7a8c] px-5 py-3 font-semibold">Recepciones de mercancía</a>@endpermission
-        @permission('inventario.consultar')<a href="{{ route('gestion.inventario.index') }}" class="rounded-lg border border-[#1f7a8c] px-5 py-3 font-semibold">Inventario centralizado</a>@endpermission
-        @permission('apartados.consultar')<a href="{{ route('gestion.apartados.index') }}" class="rounded-lg border border-[#1f7a8c] px-5 py-3 font-semibold">Apartados de clientes</a>@endpermission
-        @permission('trabajadores.gestionar')<a href="{{ route('admin.trabajadores.index') }}" class="rounded-lg bg-[#1f7a8c] text-white font-semibold px-5 py-3">Administrar usuarios</a>@endpermission
-        @permission('roles.gestionar')<a href="{{ route('admin.roles.index') }}" class="rounded-lg border border-[#1f7a8c] px-5 py-3 font-semibold">Revisar roles y permisos</a>@endpermission
-    </div>
-    <section class="mt-12 border-t border-[#bfdbf7] pt-7">
-        <h2 class="text-xl font-semibold">Permisos efectivos</h2>
-        <ul class="mt-5 space-y-3">
-        @forelse (auth()->user()->effectivePermissions() as $permission)
-            <li class="text-sm">{{ config('rbac.permissions')[$permission] ?? $permission }}</li>
-        @empty
-            <li class="text-sm">Tu cuenta todavía no tiene permisos asignados. Contacta a la administración.</li>
-        @endforelse
-        </ul>
-    </section>
+<section class="space-y-8"><div><h1 class="font-brand text-3xl sm:text-4xl font-bold">Panel {{ $modo }}</h1><p class="mt-3 text-[#526e7d] dark:text-[#a1b8c7]">Hola, {{ auth()->user()->nombre }}. Abre tus aplicaciones desde el lanzador de nueve puntos.</p></div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">@forelse ($indicadores as $label => $value)<article class="p-6 bg-white dark:bg-[#0b1a24] border border-[#e8eff5] dark:border-[#1a3549] rounded-xl"><h2 class="text-sm text-[#526e7d] dark:text-[#a1b8c7]">{{ $label }}</h2><p class="font-brand text-3xl font-bold mt-3 tabular-nums">{{ $value }}</p></article>@empty<p>Tu cuenta no tiene indicadores autorizados. Solicita la revisión de tus permisos.</p>@endforelse</div>
+@if ($modo === 'administrativo')<div class="rounded-xl bg-white dark:bg-[#0b1a24] border border-[#e8eff5] dark:border-[#1a3549] p-6"><h2 class="text-xl font-semibold">Estado general</h2><p class="mt-3">Una farmacia e inventario centralizado. Consulta los reportes para supervisar las operaciones. Las acciones de almacén y caja están reservadas a sus responsables.</p></div>@endif
+@if ($actividad->isNotEmpty())<div><h2 class="text-xl font-semibold mb-4">Actividad reciente</h2><ul class="divide-y divide-[#bfdbf7]">@foreach ($actividad as $evento)<li class="py-4 text-sm"><strong>{{ $evento->usuario?->nombre ?? 'No autenticado' }}</strong> · {{ $evento->accion }} · {{ $evento->modulo }} <time class="block mt-2 text-[#526e7d] dark:text-[#a1b8c7]">{{ $evento->fecha_hora->format('d/m/Y H:i') }}</time></li>@endforeach</ul></div>@endif
 </section>
 @endsection
