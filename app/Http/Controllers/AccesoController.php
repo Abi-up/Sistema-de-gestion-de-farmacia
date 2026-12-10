@@ -42,6 +42,9 @@ class AccesoController extends Controller
 
         if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
+            app(BitacoraService::class)->registrar(null, 'SEGURIDAD', 'LOGIN_FALLIDO', 'Intento de acceso rechazado', [
+                'resultado' => 'RECHAZADO', 'portal' => $portal, 'ip' => $request->ip(),
+            ]);
             throw ValidationException::withMessages(['usuario' => 'No pudimos iniciar sesión con esas credenciales.']);
         }
 

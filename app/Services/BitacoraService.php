@@ -28,27 +28,29 @@ class BitacoraService
      * Registra un evento de auditoría de forma segura y tolerante a fallos.
      * Garantiza que una eventualidad en la bitácora jamás aborte la transacción principal de negocio.
      *
-     * @param User|int $usuario
-     * @param string $modulo Nombre del módulo funcional (ej: 'INVENTARIO', 'VENTAS', 'COMPRAS')
-     * @param string $accion Verbo descriptivo de la acción (ej: 'CREAR', 'CANCELAR', 'DISPENSAR')
-     * @param string $descripcion Detalle claro del evento
-     * @param array<string, mixed> $metadatos Parámetros adicionales a registrar
-     * @return Bitacora|null
+     * @param  string  $modulo  Nombre del módulo funcional (ej: 'INVENTARIO', 'VENTAS', 'COMPRAS')
+     * @param  string  $accion  Verbo descriptivo de la acción (ej: 'CREAR', 'CANCELAR', 'DISPENSAR')
+     * @param  string  $descripcion  Detalle claro del evento
+     * @param  array<string, mixed>  $metadatos  Parámetros adicionales a registrar
      */
     public function registrar(
-        User|int $usuario,
+        User|int|null $usuario,
         string $modulo,
         string $accion,
         string $descripcion,
         array $metadatos = []
     ): ?Bitacora {
         try {
-            $usuarioId = $usuario instanceof User ? $usuario->id : $usuario;
+            $actor = $usuario instanceof User ? $usuario : ($usuario ? User::findOrFail($usuario) : null);
+            $usuarioId = $actor?->id;
+            $roles = $actor?->tipo_cuenta === User::CLIENTE ? 'Cliente' : $actor?->roles()->where('activo', true)->pluck('nombre')->join(' · ');
+            $metadatosSanitizados = $this->sanitizarDatosSensibles($metadatos);
+            $registroClave = collect(array_keys($metadatos))->first(fn (string $key): bool => str_ends_with($key, '_id'));
 
             $descripcionFinal = trim($descripcion);
-            if (!empty($metadatos)) {
+            if (! empty($metadatos)) {
                 $metadatosSanitizados = $this->sanitizarDatosSensibles($metadatos);
-                $descripcionFinal .= ' | Datos: ' . json_encode($metadatosSanitizados, JSON_UNESCAPED_UNICODE);
+                $descripcionFinal .= ' | Datos: '.json_encode($metadatosSanitizados, JSON_UNESCAPED_UNICODE);
             }
 
             return Bitacora::create([
@@ -57,10 +59,15 @@ class BitacoraService
                 'modulo' => strtoupper(substr(trim($modulo), 0, 50)),
                 'accion' => strtoupper(substr(trim($accion), 0, 100)),
                 'descripcion' => $descripcionFinal,
+                'rol_evento' => $roles ?: 'No autenticado',
+                'registro_tipo' => $registroClave ? substr($registroClave, 0, -3) : null,
+                'registro_id' => $registroClave && is_numeric($metadatos[$registroClave]) ? (int) $metadatos[$registroClave] : null,
+                'resultado' => $metadatos['resultado'] ?? 'EXITOSO',
+                'metadatos' => $metadatosSanitizados,
             ]);
         } catch (Throwable $e) {
             // Se registra el fallo en el log del sistema para no derribar la transacción primaria
-            Log::error('Fallo al registrar entrada en bitácora: ' . $e->getMessage(), [
+            Log::error('Fallo al registrar entrada en bitácora: '.$e->getMessage(), [
                 'modulo' => $modulo,
                 'accion' => $accion,
             ]);
@@ -72,10 +79,6 @@ class BitacoraService
     /**
      * Consulta registros de auditoría filtrados por módulo y rango de fechas.
      *
-     * @param string|null $modulo
-     * @param string|null $fechaInicio
-     * @param string|null $fechaFin
-     * @param int $limite
      * @return Collection<int, Bitacora>
      */
     public function consultar(
@@ -97,7 +100,7 @@ class BitacoraService
     /**
      * Elimina recursivamente contraseñas, tokens y claves sensibles de los metadatos.
      *
-     * @param array<string, mixed> $datos
+     * @param  array<string, mixed>  $datos
      * @return array<string, mixed>
      */
     protected function sanitizarDatosSensibles(array $datos): array

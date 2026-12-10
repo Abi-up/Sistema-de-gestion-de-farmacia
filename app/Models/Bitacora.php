@@ -28,6 +28,7 @@ class Bitacora extends Model
         'accion',
         'modulo',
         'descripcion',
+        'rol_evento', 'registro_tipo', 'registro_id', 'resultado', 'metadatos',
     ];
 
     /**
@@ -39,6 +40,7 @@ class Bitacora extends Model
     {
         return [
             'fecha_hora' => 'datetime',
+            'metadatos' => 'array',
         ];
     }
 
@@ -48,5 +50,11 @@ class Bitacora extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_id');
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new \LogicException('La auditoría es inmutable.'));
+        static::deleting(fn () => throw new \LogicException('La auditoría no se elimina.'));
     }
 }
