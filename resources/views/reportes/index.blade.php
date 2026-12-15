@@ -8,11 +8,11 @@
         <div><label class="block text-sm font-semibold mb-2" for="tipo">Reporte</label><select id="tipo" name="tipo" class="w-full min-h-11 rounded-lg p-3 bg-white dark:bg-[#132838] border border-[#bfdbf7]">
 @foreach ($tipos as $value => $label)<option value="{{ $value }}" @selected($tipo === $value)>{{ $label }}</option>
 @endforeach</select></div>
-        <x-form-field name="desde" label="Desde" type="date" :value="$desde" /><x-form-field name="hasta" label="Hasta" type="date" :value="$hasta" />
+        <x-form-field name="desde" label="Desde" type="date" :max="today()->toDateString()" :value="$desde" /><x-form-field name="hasta" label="Hasta" type="date" :max="today()->toDateString()" :value="$hasta" />
         <div><label class="block text-sm font-semibold mb-2" for="categoria_id">Categoría (existencias)</label><select id="categoria_id" name="categoria_id" class="w-full min-h-11 rounded-lg p-3 bg-white dark:bg-[#132838] border border-[#bfdbf7]"><option value="">Todas</option>
 @foreach ($categorias as $categoria)<option value="{{ $categoria->id }}" @selected((string) request('categoria_id') === (string) $categoria->id)>{{ $categoria->nombre }}</option>
 @endforeach</select></div>
-        <x-form-field name="dias" label="Días de alerta (caducidades)" type="number" min="1" max="365" :value="request('dias', 30)" />
+        @permission('reportes.inventario')<x-form-field name="dias" label="Días de alerta (caducidades)" type="number" min="1" max="365" :value="request('dias', 30)" />@endpermission
         <x-form-field name="lote_id" label="Número interno del lote (trazabilidad)" type="number" min="1" :value="request('lote_id', '')" />
         <div class="flex flex-wrap gap-3 sm:col-span-2"><button class="px-5 py-3 rounded-lg bg-[#1f7a8c] text-white font-semibold">Consultar</button><button name="formato" value="csv" class="px-5 py-3 rounded-lg border border-[#1f7a8c]">Descargar CSV</button></div>
     </form>

@@ -23,6 +23,7 @@
     document.addEventListener('submit', function (event) {
         if (event.defaultPrevented || !event.target.checkValidity()) return;
         const button = event.submitter;
+        if (button && button.name === 'formato' && button.value === 'csv') return;
         if (button) { button.dataset.originalLabel = button.textContent; button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Procesando…'; }
     });
     window.addEventListener('pageshow', function () {

@@ -7,7 +7,7 @@
     <p class="text-sm text-[#526e7d] dark:text-[#a1b8c7]">Consulta del historial para administradores. Los eventos no se editan ni se eliminan desde este módulo.</p>
     <form method="GET" class="flex flex-wrap items-end gap-4"><x-form-field name="usuario_id" label="ID del responsable" type="number" :value="request('usuario_id', '')" /><div><label for="modulo" class="block text-sm font-semibold mb-2">Módulo</label><select id="modulo" name="modulo" class="min-h-11 rounded-lg p-3 bg-white dark:bg-[#132838] border border-[#bfdbf7]"><option value="">Todos</option>
 @foreach ($modulos as $modulo)<option value="{{ $modulo }}" @selected(request('modulo') === $modulo)>{{ $modulo }}</option>
-@endforeach</select></div><x-form-field name="desde" label="Desde" type="date" :value="request('desde', '')" /><x-form-field name="hasta" label="Hasta" type="date" :value="request('hasta', '')" /><button class="px-4 py-3 rounded-lg border border-[#1f7a8c]">Filtrar</button></form>
+@endforeach</select></div><x-form-field name="desde" label="Desde" type="date" :max="today()->toDateString()" :value="request('desde', '')" /><x-form-field name="hasta" label="Hasta" type="date" :max="today()->toDateString()" :value="request('hasta', '')" /><button class="px-4 py-3 rounded-lg border border-[#1f7a8c]">Filtrar</button></form>
     <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr>
 @foreach (['Fecha', 'Responsable', 'Módulo', 'Acción', 'Rol al operar', 'Registro', 'Resultado', 'Descripción'] as $title)<th scope="col" class="p-3">{{ $title }}</th>
 @endforeach</tr></thead><tbody>

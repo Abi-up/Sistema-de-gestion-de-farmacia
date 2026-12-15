@@ -49,8 +49,8 @@ class ReporteController extends Controller implements HasMiddleware
         $tipos = array_intersect_key(self::TIPOS, array_flip($allowed));
         $filters = $request->validate([
             'tipo' => ['nullable', Rule::in(array_keys(self::TIPOS))],
-            'desde' => ['nullable', 'date_format:Y-m-d'],
-            'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
+            'desde' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde', 'before_or_equal:today'],
             'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'],
             'lote_id' => ['required_if:tipo,trazabilidad', 'nullable', 'integer', 'exists:lotes,id'],
             'dias' => ['nullable', 'integer', 'between:1,365'],
@@ -88,7 +88,7 @@ class ReporteController extends Controller implements HasMiddleware
                 }, $data);
             }
         }
-        if ($request->is('api/*') || $request->expectsJson()) {
+        if (($filters['formato'] ?? null) !== 'csv' && ($request->is('api/*') || $request->expectsJson())) {
             return response()->json(['tipo' => $tipo, 'desde' => $desde, 'hasta' => $hasta, 'datos' => $data]);
         }
         $sections = $this->sections($data);
@@ -156,7 +156,7 @@ class ReporteController extends Controller implements HasMiddleware
     public function bitacora(Request $request): View
     {
         $filters = $request->validate(['modulo' => ['nullable', 'string', 'max:50'], 'usuario_id' => ['nullable', 'integer', 'exists:usuarios,id'],
-            'desde' => ['nullable', 'date_format:Y-m-d'], 'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde']]);
+            'desde' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde', 'before_or_equal:today']]);
         $eventos = Bitacora::with('usuario')
             ->when($filters['usuario_id'] ?? null, fn ($q, $id) => $q->where('usuario_id', $id))
             ->when($filters['modulo'] ?? null, fn ($q, $value) => $q->where('modulo', $value))
