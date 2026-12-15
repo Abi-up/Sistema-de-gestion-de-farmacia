@@ -30,10 +30,10 @@ class AdministracionController extends Controller implements HasMiddleware
 
     public function guardarConfiguracion(Request $request): RedirectResponse
     {
-        $data = $request->validate(['nombre_farmacia' => ['required', 'string', 'max:100'], 'telefono' => ['nullable', 'string', 'max:30'],
+        $data = $request->validate(['nombre_farmacia' => ['prohibited'], 'telefono' => ['nullable', 'string', 'max:30'],
             'horario' => ['nullable', 'string', 'max:255'], 'direccion' => ['nullable', 'string', 'max:255']]);
         DB::transaction(function () use ($request, $data): void {
-            foreach ($data as $key => $value) {
+            foreach (collect($data)->except('nombre_farmacia') as $key => $value) {
                 Configuracion::updateOrCreate(['clave' => $key], ['valor' => $value ?? '']);
             }
             app(BitacoraService::class)->registrar($request->user(), 'CONFIGURACION', 'ACTUALIZAR', 'Datos públicos de la farmacia actualizados', ['campos' => array_keys($data)]);
@@ -71,7 +71,7 @@ class AdministracionController extends Controller implements HasMiddleware
     public function guardarPromocion(Request $request): RedirectResponse
     {
         $data = $request->validate(['id' => ['nullable', 'integer', 'exists:promociones,id'], 'titulo' => ['required', 'string', 'max:150'],
-            'descripcion' => ['required', 'string', 'max:2000'], 'desde' => ['required', 'date_format:Y-m-d'], 'hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:desde'], 'activo' => ['required', 'boolean']]);
+            'descripcion' => ['required', 'string', 'max:2000'], 'desde' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'], 'hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:desde', 'after_or_equal:today'], 'activo' => ['required', 'boolean']]);
         DB::transaction(function () use ($request, $data): void {
             $promo = Promocion::updateOrCreate(['id' => $data['id'] ?? null], collect($data)->except('id')->all());
             app(BitacoraService::class)->registrar($request->user(), 'PROMOCIONES', 'GUARDAR', 'Publicación de promoción actualizada', ['promocion_id' => $promo->id]);
