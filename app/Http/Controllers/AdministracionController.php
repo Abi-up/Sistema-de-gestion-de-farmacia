@@ -30,8 +30,30 @@ class AdministracionController extends Controller implements HasMiddleware
 
     public function guardarConfiguracion(Request $request): RedirectResponse
     {
-        $data = $request->validate(['nombre_farmacia' => ['prohibited'], 'telefono' => ['nullable', 'string', 'max:30'],
-            'horario' => ['nullable', 'string', 'max:255'], 'direccion' => ['nullable', 'string', 'max:255']]);
+        $data = $request->validate([
+            'nombre_farmacia' => ['prohibited'],
+            'telefono' => ['bail', 'required', 'string', 'max:30', 'regex:/^\+?[0-9 ()\-]+$/', function (string $attribute, mixed $value, \Closure $fail): void {
+                $digits = preg_replace('/\D/', '', $value);
+                if (strlen($digits) < 10 || strlen($digits) > 15 || preg_match('/^(\d)\1+$/', $digits)) {
+                    $fail('El teléfono debe contener entre 10 y 15 dígitos válidos; puedes incluir prefijo internacional.');
+                }
+            }],
+            'direccion' => ['bail', 'required', 'string', 'min:12', 'max:255', 'regex:/\p{L}{3}/u', 'regex:/\p{L}.*\s.*\p{L}/u'],
+            'horario' => ['bail', 'required', 'string', 'regex:/^(?:[01]\d|2[0-3]):[0-5]\d - (?:[01]\d|2[0-3]):[0-5]\d$/', function (string $attribute, mixed $value, \Closure $fail): void {
+                [$start, $end] = explode(' - ', $value);
+                if ($start >= $end) {
+                    $fail('La hora de cierre debe ser posterior a la apertura en el mismo día.');
+                }
+            }],
+        ], [
+            'telefono.required' => 'Ingresa el teléfono público de la farmacia.',
+            'telefono.regex' => 'Usa únicamente dígitos, espacios, paréntesis, guiones y un prefijo + opcional.',
+            'direccion.required' => 'Ingresa la dirección de la farmacia.',
+            'direccion.min' => 'La dirección debe tener al menos 12 caracteres e incluir calle y localidad o colonia.',
+            'direccion.regex' => 'Describe la calle y localidad o colonia; no se aceptan números aislados.',
+            'horario.required' => 'Ingresa el horario de atención.',
+            'horario.regex' => 'Usa el formato de 24 horas HH:MM - HH:MM, por ejemplo 09:00 - 18:00.',
+        ]);
         DB::transaction(function () use ($request, $data): void {
             foreach (collect($data)->except('nombre_farmacia') as $key => $value) {
                 Configuracion::updateOrCreate(['clave' => $key], ['valor' => $value ?? '']);
