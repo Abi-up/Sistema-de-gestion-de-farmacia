@@ -7,6 +7,7 @@ use App\Exceptions\RecetaException;
 use App\Exceptions\VentaException;
 use App\Http\Requests\CancelarVentaRequest;
 use App\Http\Requests\ProcesarVentaRequest;
+use App\Models\Lote;
 use App\Models\Medicamento;
 use App\Models\Receta;
 use App\Models\Venta;
@@ -67,7 +68,9 @@ class VentaController extends Controller implements HasMiddleware
         $recetas = Receta::whereDate('fecha_emision', '>=', today()->subDays(30))
             ->whereDate('fecha_emision', '<=', today())->orderByDesc('id')->get(['id', 'folio']);
 
-        return view('ventas.create', ['medicamentos' => $medicamentos, 'disponibilidad' => $disponibilidad,
+        $lotes = Lote::whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])->whereDate('fecha_caducidad', '>', today())->where('cantidad_disponible', '>', 0)->orderBy('fecha_caducidad')->orderBy('id')->get(['id', 'medicamento_id', 'numero_lote', 'fecha_caducidad', 'cantidad_disponible']);
+
+        return view('ventas.create', ['lotes' => $lotes, 'medicamentos' => $medicamentos, 'disponibilidad' => $disponibilidad,
             'recetas' => $recetas, 'token' => (string) Str::uuid()]);
     }
 
@@ -86,7 +89,7 @@ class VentaController extends Controller implements HasMiddleware
         $token = $data['token_operacion'] ?? null;
         $huella = hash('sha256', json_encode([
             $request->user()->id, array_map(fn (array $item): array => [
-                (int) $item['medicamento_id'], (int) $item['cantidad'], (float) ($item['descuento'] ?? 0),
+                (int) $item['medicamento_id'], (int) ($item['lote_id'] ?? 0), (int) $item['cantidad'], (float) ($item['descuento'] ?? 0),
             ], $data['items']), $data['receta_ids'] ?? [],
             (float) ($data['descuento_global'] ?? 0), (float) ($data['tasa_impuesto'] ?? 0),
         ], JSON_THROW_ON_ERROR));

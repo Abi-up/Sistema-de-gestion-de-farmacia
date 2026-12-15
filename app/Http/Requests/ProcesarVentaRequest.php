@@ -27,6 +27,7 @@ class ProcesarVentaRequest extends FormRequest
             'token_operacion' => [$this->is('api/*') ? 'nullable' : 'required', 'uuid'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.medicamento_id' => ['required', 'integer', 'distinct', 'exists:medicamentos,id'],
+            'items.*.lote_id' => ['required', 'integer', 'exists:lotes,id'],
             'items.*.cantidad' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.precio_unitario' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'items.*.descuento' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],

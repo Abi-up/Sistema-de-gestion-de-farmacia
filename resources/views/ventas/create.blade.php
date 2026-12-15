@@ -3,7 +3,7 @@
 @section('title', 'Nueva venta — Vitalis PharmaSys')
 @section('content')
 <section class="max-w-4xl space-y-6">
-    <div><a class="underline text-sm" href="{{ route('gestion.ventas.index') }}">Volver a ventas</a><h1 class="font-brand text-3xl font-bold mt-4">Venta en mostrador</h1><p class="mt-2 text-sm text-[#526e7d] dark:text-[#a1b8c7]">El precio se obtiene del catálogo al confirmar. Las unidades apartadas se respetan y los lotes se asignan por caducidad.</p></div>
+    <div><a class="underline text-sm" href="{{ route('gestion.ventas.index') }}">Volver a ventas</a><h1 class="font-brand text-3xl font-bold mt-4">Venta en mostrador</h1><p class="mt-2 text-sm text-[#526e7d] dark:text-[#a1b8c7]">El precio se obtiene del catálogo al confirmar. Las unidades apartadas se respetan y selecciona el lote que se dispensará, ordenado por caducidad más próxima.</p></div>
 
 @if ($medicamentos->isEmpty())<p role="status">No hay medicamentos con precio y stock apto para vender.</p>
 @else
@@ -11,7 +11,7 @@
         @csrf <input type="hidden" name="token_operacion" value="{{ is_string(old('token_operacion')) ? old('token_operacion') : $token }}">
         <div class="bg-white dark:bg-[#0d1e2b] p-5 rounded-xl border border-[#e8eff5] dark:border-[#1a3549]">
             <h2 class="text-lg font-semibold">Medicamentos</h2>
-            <x-partidas-operacion :medicamentos="$medicamentos" name="items" :fields="['cantidad' => ['label' => 'Cantidad', 'type' => 'number', 'min' => 1, 'step' => 1, 'default' => 1], 'descuento' => ['label' => 'Descuento de la partida ($)', 'type' => 'number', 'min' => 0, 'step' => '0.01', 'default' => 0]]" />
+            <x-partidas-operacion :medicamentos="$medicamentos" :lotes="$lotes" name="items" :fields="['cantidad' => ['label' => 'Cantidad', 'type' => 'number', 'min' => 1, 'step' => 1, 'default' => 1], 'descuento' => ['label' => 'Descuento de la partida ($)', 'type' => 'number', 'min' => 0, 'step' => '0.01', 'default' => 0]]" />
             <details class="mt-4 text-sm"><summary class="cursor-pointer py-2">Consultar unidades libres para venta directa</summary><ul class="mt-2 space-y-2">
 @foreach ($medicamentos as $medicamento)<li>{{ $medicamento->nombre }}: {{ $disponibilidad[$medicamento->id] ?? 0 }} unidades</li>
 @endforeach</ul></details>

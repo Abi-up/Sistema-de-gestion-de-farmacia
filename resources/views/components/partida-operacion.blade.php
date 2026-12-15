@@ -1,4 +1,4 @@
-@props(['medicamentos', 'name', 'fields', 'index', 'row' => []])
+@props(['medicamentos', 'name', 'fields', 'index', 'row' => [], 'lotes' => null])
 <fieldset data-operation-row class="grid sm:grid-cols-2 gap-4 border-t border-[#e8eff5] dark:border-[#1a3549] py-5">
     <legend class="sr-only">Partida de medicamento</legend>
     <div class="sm:col-span-2">
@@ -7,12 +7,15 @@
             <option value="">Selecciona un medicamento</option>
 
 @foreach ($medicamentos as $medicamento)
-                <option value="{{ $medicamento->id }}" @selected((string) (is_scalar($row['medicamento_id'] ?? '') ? ($row['medicamento_id'] ?? '') : '') === (string) $medicamento->id)>{{ $medicamento->nombre }}{{ $medicamento->precio_venta !== null ? ' · $'.number_format((float) $medicamento->precio_venta, 2) : '' }}{{ $medicamento->requiere_receta ? ' · Requiere receta' : '' }}</option>
+                <option data-recipe="{{ $medicamento->requiere_receta ? 1 : 0 }}" value="{{ $medicamento->id }}" @selected((string) (is_scalar($row['medicamento_id'] ?? '') ? ($row['medicamento_id'] ?? '') : '') === (string) $medicamento->id)>{{ $medicamento->nombre }}{{ $medicamento->precio_venta !== null ? ' · $'.number_format((float) $medicamento->precio_venta, 2) : '' }}{{ $medicamento->requiere_receta ? ' · Requiere receta' : '' }}</option>
 
 @endforeach
         </select>
     </div>
 
+@if ($lotes !== null)
+<div><label class="block text-sm font-semibold mb-2" for="{{ $name }}-{{ $index }}-lote">Lote obligatorio</label><select data-sale-lot id="{{ $name }}-{{ $index }}-lote" name="{{ $name }}[{{ $index }}][lote_id]" required class="w-full min-h-11 rounded-lg p-3 border border-[#bfdbf7] bg-white dark:bg-[#132838]"><option value="">Selecciona un lote</option>@foreach ($lotes as $lote)<option data-medication="{{ $lote->medicamento_id }}" value="{{ $lote->id }}" @selected((string) (is_scalar($row['lote_id'] ?? '') ? ($row['lote_id'] ?? '') : '') === (string) $lote->id)>{{ $lote->numero_lote }} · Caduca {{ $lote->fecha_caducidad->format('d/m/Y') }} · {{ $lote->cantidad_disponible }} disponibles</option>@endforeach</select></div>
+@endif
 @foreach ($fields as $field => $definition)
         <div>
             <label class="block text-sm font-semibold mb-2" for="{{ $name }}-{{ $index }}-{{ $field }}">{{ $definition['label'] }}</label>

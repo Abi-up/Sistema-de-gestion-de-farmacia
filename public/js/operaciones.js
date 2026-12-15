@@ -34,3 +34,27 @@ document.querySelectorAll('[data-operation-rows]').forEach((group) => {
 document.querySelectorAll('[data-print-ticket]').forEach((button) => {
     button.addEventListener('click', () => window.print());
 });
+
+document.querySelectorAll('form').forEach((form) => {
+    if (!form.querySelector('[data-sale-lot]')) return;
+    const refreshSale = () => {
+        let prescriptionRequired = false;
+        form.querySelectorAll('[data-operation-row]').forEach((row) => {
+            const medicine = row.querySelector('select[name$="[medicamento_id]"]');
+            const lot = row.querySelector('[data-sale-lot]');
+            if (!medicine || !lot) return;
+            prescriptionRequired ||= medicine.selectedOptions[0]?.dataset.recipe === '1';
+            Array.from(lot.options).forEach((option) => {
+                if (!option.value) return;
+                option.disabled = option.dataset.medication !== medicine.value;
+                option.hidden = option.disabled;
+                if (option.disabled && option.selected) lot.value = '';
+            });
+        });
+        const recipes = form.querySelector('[name="receta_ids[]"]');
+        if (recipes) recipes.required = prescriptionRequired;
+    };
+    form.addEventListener('change', refreshSale);
+    new MutationObserver(refreshSale).observe(form.querySelector('[data-rows]'), {childList:true});
+    refreshSale();
+});

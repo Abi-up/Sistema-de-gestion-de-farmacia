@@ -112,7 +112,7 @@ class VentaService
                 }
 
                 // 2. Buscar lotes disponibles con estrategia FEFO aplicando bloqueo pesimista
-                $lotes = Lote::where('medicamento_id', $medicamento->id)
+                $lotes = Lote::where('medicamento_id', $medicamento->id)->when(isset($item['lote_id']), fn ($query) => $query->whereKey($item['lote_id']))
                     ->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])
                     ->whereDate('fecha_caducidad', '>', Carbon::today())
                     ->where('cantidad_disponible', '>', 0)
@@ -121,6 +121,9 @@ class VentaService
                     ->lockForUpdate()
                     ->get();
 
+                if (isset($item['lote_id']) && $lotes->sum('cantidad_disponible') < $cantidadSolicitada) {
+                    throw new VentaException('El lote seleccionado no está disponible para este medicamento o no tiene suficientes existencias.');
+                }
                 $stockTotalDisponible = $disponibilidad->obtenerDisponibleParaApartarBloqueado($medicamento->id, $excluirApartadoId);
                 if ($stockTotalDisponible < $cantidadSolicitada) {
                     throw new StockInsuficienteException(
