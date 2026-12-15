@@ -24,7 +24,7 @@ class ProcesarDevolucionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token_operacion' => [$this->is('api/*') ? 'nullable' : 'required', 'uuid'],
+            'token_operacion' => ['required', 'uuid'],
             'motivo' => ['required', 'string', 'max:500'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
             'estado' => ['nullable', 'string', 'in:PROCESADA'],

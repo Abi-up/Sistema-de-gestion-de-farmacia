@@ -34,6 +34,16 @@ class DevolucionController extends Controller implements HasMiddleware
         protected DevolucionService $devolucionService
     ) {}
 
+    public function nueva(Request $request): View
+    {
+        $filters = $request->validate(['folio' => ['nullable', 'string', 'max:100']]);
+        $ventas = Venta::accesiblesPor($request->user())->whereIn('estado', ['COMPLETADA', 'DEVUELTA_PARCIAL'])
+            ->when($filters['folio'] ?? null, fn ($query, $folio) => $query->where('folio', 'like', '%'.$folio.'%'))
+            ->orderByDesc('fecha_hora')->paginate(15)->withQueryString();
+
+        return view('devoluciones.nueva', compact('ventas'));
+    }
+
     /**
      * Consulta el listado de devoluciones registradas.
      */

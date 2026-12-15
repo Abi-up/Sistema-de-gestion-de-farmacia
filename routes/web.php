@@ -71,6 +71,7 @@ Route::middleware('portal:TRABAJADOR')->group(function (): void {
         Route::get('ventas/{id}', [VentaController::class, 'show'])->whereNumber('id')->middleware('permiso:ventas.consultar')->name('ventas.show');
         Route::post('ventas/{id}/cancelar', [VentaController::class, 'cancelar'])->whereNumber('id')->middleware('permiso:ventas.cancelar')->name('ventas.cancelar');
         Route::get('devoluciones', [DevolucionController::class, 'index'])->middleware('permiso:devoluciones.consultar')->name('devoluciones.index');
+        Route::get('devoluciones/nueva', [DevolucionController::class, 'nueva'])->middleware('permiso:devoluciones.registrar')->name('devoluciones.nueva');
         Route::get('devoluciones/{id}', [DevolucionController::class, 'show'])->whereNumber('id')->middleware('permiso:devoluciones.consultar')->name('devoluciones.show');
         Route::get('ventas/{ventaId}/devoluciones/create', [DevolucionController::class, 'create'])->whereNumber('ventaId')->middleware('permiso:devoluciones.registrar')->name('devoluciones.create');
         Route::post('ventas/{ventaId}/devoluciones', [DevolucionController::class, 'store'])->whereNumber('ventaId')->middleware('permiso:devoluciones.registrar')->name('devoluciones.store');

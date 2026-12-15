@@ -50,7 +50,7 @@ class DevolucionesWebTest extends MedicamentoTestCase
         $link = $sale->detalles->first()->ventasLotes->first();
         $link->lote->update(['fecha_caducidad' => today()]);
         $this->actingAs($sale->usuario);
-        $payload = ['motivo' => 'Producto no apto', 'partidas' => [
+        $payload = ['token_operacion' => (string) Str::uuid(), 'motivo' => 'Producto no apto', 'partidas' => [
             ['venta_lote_id' => $link->id, 'cantidad' => 1, 'destino_producto' => 'REINGRESADO_INVENTARIO'],
         ]];
         $this->postJson('/api/ventas/'.$sale->id.'/devoluciones', $payload)->assertUnprocessable();
@@ -67,7 +67,7 @@ class DevolucionesWebTest extends MedicamentoTestCase
         $link = $sale->detalles->first()->ventasLotes->first();
         $foreign = $other->detalles->first()->ventasLotes->first();
         $this->actingAs($sale->usuario);
-        $payload = ['motivo' => 'Prueba de integridad', 'partidas' => [
+        $payload = ['token_operacion' => (string) Str::uuid(), 'motivo' => 'Prueba de integridad', 'partidas' => [
             ['venta_lote_id' => $link->id, 'cantidad' => 1, 'destino_producto' => 'REINGRESADO_INVENTARIO'],
             ['venta_lote_id' => $foreign->id, 'cantidad' => 1, 'destino_producto' => 'REINGRESADO_INVENTARIO'],
         ]];
