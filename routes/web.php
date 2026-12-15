@@ -58,6 +58,8 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('portal:TRABAJADOR')->group(function (): void {
     Route::prefix('gestion')->name('gestion.')->group(function (): void {
+        Route::get('preparacion', [ApartadoAdminController::class, 'preparacion'])->middleware('permiso:apartados.preparar')->name('preparacion.index');
+        Route::post('preparacion/{id}', [ApartadoAdminController::class, 'prepararDesdeBandeja'])->whereNumber('id')->middleware('permiso:apartados.preparar')->name('preparacion.actualizar');
         Route::get('disponibilidad', [InventarioController::class, 'disponibilidad'])->middleware('permiso:inventario.consultar')->name('disponibilidad');
         Route::get('caja', [CajaController::class, 'index'])->middleware('permiso:caja.consultar')->name('caja.index');
         Route::post('caja/abrir', [CajaController::class, 'abrir'])->middleware('permiso:caja.abrir')->name('caja.abrir');

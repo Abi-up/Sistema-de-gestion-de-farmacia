@@ -32,10 +32,33 @@ class ApartadoAdminController extends Controller implements HasMiddleware
         return [
             'portal:TRABAJADOR',
             new Middleware('permiso:apartados.consultar', only: ['index', 'show']),
-            new Middleware('permiso:apartados.preparar', only: ['iniciarPreparacion', 'marcarListo']),
+            new Middleware('permiso:apartados.preparar', only: ['iniciarPreparacion', 'marcarListo', 'preparacion', 'prepararDesdeBandeja']),
             new Middleware('permiso:apartados.gestionar', only: ['cancelar', 'vencerExpirados']),
             new Middleware('permiso:apartados.entregar', only: ['entregar']),
         ];
+    }
+
+    public function preparacion(): View
+    {
+        $apartados = Apartado::with('detalles.medicamento')->whereIn('estado', ['PENDIENTE', 'EN_PREPARACION'])->orderBy('fecha_apartado')->paginate(20);
+
+        return view('apartados.preparacion', compact('apartados'));
+    }
+
+    public function prepararDesdeBandeja(Request $request, int $id): RedirectResponse
+    {
+        $request->validate(['accion' => ['required', 'in:iniciar,listo']]);
+        try {
+            if ($request->input('accion') === 'iniciar') {
+                $this->apartadoService->iniciarPreparacion($id, $request->user());
+            } else {
+                $this->apartadoService->marcarListoParaRecoger($id, $request->user());
+            }
+        } catch (ApartadoException $exception) {
+            return back()->withErrors(['preparacion' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('gestion.preparacion.index')->with('status', 'Preparación actualizada.');
     }
 
     public function __construct(
@@ -182,7 +205,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
                 ]);
             }
 
-            return redirect()->route('gestion.apartados.show', $apartado->id)->with('status', $message);
+            return redirect()->route($request->user()->hasPermission('apartados.consultar') ? 'gestion.apartados.show' : 'gestion.preparacion.index', $request->user()->hasPermission('apartados.consultar') ? [$apartado->id] : [])->with('status', $message);
         } catch (ApartadoException $e) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json(['message' => $e->getMessage()], 422);
@@ -213,7 +236,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
                 ]);
             }
 
-            return redirect()->route('gestion.apartados.show', $apartado->id)->with('status', $message);
+            return redirect()->route($request->user()->hasPermission('apartados.consultar') ? 'gestion.apartados.show' : 'gestion.preparacion.index', $request->user()->hasPermission('apartados.consultar') ? [$apartado->id] : [])->with('status', $message);
         } catch (ApartadoException $e) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json(['message' => $e->getMessage()], 422);
@@ -244,7 +267,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
                 ]);
             }
 
-            return redirect()->route('gestion.apartados.show', $apartado->id)->with('status', $message);
+            return redirect()->route($request->user()->hasPermission('apartados.consultar') ? 'gestion.apartados.show' : 'gestion.preparacion.index', $request->user()->hasPermission('apartados.consultar') ? [$apartado->id] : [])->with('status', $message);
         } catch (ApartadoException $e) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json(['message' => $e->getMessage()], 422);
@@ -309,7 +332,7 @@ class ApartadoAdminController extends Controller implements HasMiddleware
                 ]);
             }
 
-            return redirect()->route('gestion.apartados.show', $apartadoEntregado->id)->with('status', $message);
+            return redirect()->route($request->user()->hasPermission('apartados.consultar') ? 'gestion.apartados.show' : 'gestion.preparacion.index', $apartadoEntregado->id)->with('status', $message);
         } catch (ApartadoException|VentaException|InventarioException|RecetaException $e) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json(['message' => $e->getMessage()], 422);

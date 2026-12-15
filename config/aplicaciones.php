@@ -19,10 +19,10 @@ return [
     ['Caducidades', 'inventario.detalle', 'gestion.caducidades.index', 'reloj'],
     ['Cuarentena', 'inventario.gestionar', 'gestion.cuarentena.index', 'seguridad'],
     ['Apartados', 'apartados.consultar', 'gestion.apartados.index', 'catalogo'],
-    ['Preparación', 'apartados.consultar', 'gestion.apartados.index', 'paquete', ['estado' => 'EN_PREPARACION']],
+    ['Preparación', 'apartados.preparar', 'gestion.preparacion.index', 'paquete'],
     ['Recetas', 'recetas.consultar', 'gestion.recetas.index', 'receta'],
     ['Caja', 'caja.consultar', 'gestion.caja.index', 'caja'],
     ['Ventas', 'ventas.consultar', 'gestion.ventas.index', 'reporte'],
-    ['Entregas', 'apartados.entregar', 'gestion.apartados.index', 'entrega', ['estado' => 'LISTO_PARA_RECOGER']],
+
     ['Devoluciones', 'devoluciones.consultar', 'gestion.devoluciones.index', 'devolucion'],
 ];

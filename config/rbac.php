@@ -35,8 +35,8 @@ return [
         'Encargado de inventario' => [
             'dashboard.consultar', 'catalogos.consultar', 'catalogos.gestionar', 'proveedores.consultar', 'proveedores.gestionar',
             'inventario.consultar', 'inventario.detalle', 'inventario.gestionar', 'inventario.ajustar',
-            'compras.consultar', 'compras.gestionar', 'recepciones.confirmar', 'apartados.consultar', 'apartados.preparar',
-            'apartados.gestionar', 'reportes.consultar', 'reportes.inventario',
+            'compras.consultar', 'compras.gestionar', 'recepciones.confirmar', 'apartados.preparar',
+            'reportes.consultar', 'reportes.inventario',
         ],
         'Cajero' => [
             'dashboard.consultar', 'catalogos.consultar', 'inventario.consultar', 'apartados.consultar', 'apartados.entregar',
