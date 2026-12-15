@@ -51,6 +51,7 @@
   @endif
 </head>
 <body class="bg-[#f4f7f9] dark:bg-[#08141d] text-[#022b3a] dark:text-[#ffffff] min-h-screen flex flex-col font-sans transition-colors duration-200">
+<a href="#contenido" class="sr-only focus:not-sr-only focus:p-4">Saltar al contenido</a>
 
   {{-- 1. Barra Superior Principal del Portal Público --}}
   <header class="w-full bg-white dark:bg-[#0b1a24] border-b border-[#e8eff5] dark:border-[#1a3549] sticky top-0 z-40 shadow-clinical-sm">
@@ -60,7 +61,7 @@
       <div class="min-h-16 flex items-center justify-between gap-2 py-2 sm:py-0">
         
         {{-- Logotipo y Razón Social --}}
-        <a href="{{ url('/') }}" class="flex items-center gap-2 sm:gap-3 group">
+        <a href="{{ route('farmacia') }}" class="flex items-center gap-2 sm:gap-3 group">
           <div class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-[#022b3a] dark:bg-[#1f7a8c] flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105">
             {{-- Icono Cruz Clínica SVG (Sin Emojis) --}}
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -150,13 +151,13 @@
       <nav class="hidden md:flex items-center justify-center gap-1 sm:gap-2 py-2 border-t border-[#e8eff5] dark:border-[#1a3549]">
         <a href="{{ route('farmacia') }}"
            class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#022b3a] dark:text-[#ffffff] hover:text-[#1f7a8c] dark:hover:text-[#bfdbf7] hover:bg-[#e1e5f2]/30 dark:hover:bg-[#132838] transition-colors">
-          Inicio
+          La farmacia
         </a>
         <span class="text-[#bfdbf7] dark:text-[#1a3549] select-none">•</span>
 
         <a href="{{ route('catalogo.index') }}"
            class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:text-[#022b3a] dark:hover:text-[#ffffff] hover:bg-[#e1e5f2]/30 dark:hover:bg-[#132838] transition-colors">
-          Productos
+          Medicamentos
         </a>
         <span class="text-[#bfdbf7] dark:text-[#1a3549] select-none">•</span>
 
@@ -166,13 +167,13 @@
         </a>
         <span class="text-[#bfdbf7] dark:text-[#1a3549] select-none">•</span>
 
-        <a href="{{ url('/#servicios') }}" 
+        <a href="{{ route('farmacia').'#como-apartar' }}"
            class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:text-[#022b3a] dark:hover:text-[#ffffff] hover:bg-[#e1e5f2]/30 dark:hover:bg-[#132838] transition-colors">
-          Servicios
+          Cómo apartar
         </a>
         <span class="text-[#bfdbf7] dark:text-[#1a3549] select-none">•</span>
 
-        <a href="{{ url('/#contacto') }}" 
+        <a href="{{ route('farmacia').'#contacto' }}"
            class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:text-[#022b3a] dark:hover:text-[#ffffff] hover:bg-[#e1e5f2]/30 dark:hover:bg-[#132838] transition-colors">
           Contacto
         </a>
@@ -180,92 +181,24 @@
 
       {{-- Menú Desplegable Móvil --}}
       <div id="mobile-nav" class="hidden md:hidden py-3 border-t border-[#e8eff5] dark:border-[#1a3549] flex flex-col gap-1">
-        <a href="{{ route('farmacia') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#022b3a] dark:text-white hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Inicio</a>
-        <a href="{{ route('catalogo.index') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Productos</a>
+        <a href="{{ route('farmacia') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#022b3a] dark:text-white hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">La farmacia</a>
+        <a href="{{ route('catalogo.index') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Medicamentos</a>
         <a href="{{ route('promociones') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Promociones</a>
-        <a href="{{ url('/#servicios') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Servicios</a>
-        <a href="{{ url('/#contacto') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Contacto</a>
+        <a href="{{ route('farmacia').'#como-apartar' }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Cómo apartar</a>
+        <a href="{{ route('farmacia').'#contacto' }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Contacto</a>
       </div>
 
     </div>
   </header>
 
   {{-- Contenido Dinámico del Portal Público --}}
-  <main class="flex-1 w-full">
+  <main id="contenido" tabindex="-1" class="flex-1 w-full">
     @yield('content')
   </main>
 
-  {{-- Pie de Página Institucional --}}
-  <footer class="w-full bg-[#022b3a] text-[#bfdbf7] pt-14 pb-10 border-t border-[#022b3a]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#1f7a8c]/30">
-        
-        {{-- Columna 1: Identidad --}}
-        <div class="space-y-3">
-          <div class="flex items-center gap-2 text-white">
-            <div class="w-8 h-8 rounded-lg bg-[#1f7a8c] flex items-center justify-center text-white">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
-              </svg>
-            </div>
-            <span class="font-brand font-bold text-xl text-white">Vitalis PharmaSys</span>
-          </div>
-          <p class="text-xs text-[#bfdbf7]/80 leading-relaxed">
-            Plataforma farmacéutica certificada para la dispensación segura, trazabilidad de lotes y atención médica de precisión.
-          </p>
-          <div class="pt-2 flex flex-col gap-1 text-[11px] text-[#bfdbf7]">
-            <span>• Resolución Sanitaria Exenta N° 8492</span>
-            <span>• Certificación ISO 9001:2015 en Cadena de Frío</span>
-          </div>
-        </div>
-
-        {{-- Columna 2: Medicamentos --}}
-        <div>
-          <h4 class="font-semibold text-white text-sm uppercase tracking-wider mb-3">Medicamentos</h4>
-          <ul class="space-y-2 text-xs">
-            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Venta con Receta Médica</a></li>
-            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Bioequivalentes Genéricos</a></li>
-            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Tratamientos Crónicos</a></li>
-            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Línea Pediátrica</a></li>
-            <li><a href="{{ route('catalogo.index') }}" class="hover:text-white transition-colors">Cadena de Frío Monitoreada</a></li>
-          </ul>
-        </div>
-
-        {{-- Columna 3: Servicios Clínicos --}}
-        <div>
-          <h4 class="font-semibold text-white text-sm uppercase tracking-wider mb-3">Servicios Clínicos</h4>
-          <ul class="space-y-2 text-xs">
-            <li><a href="{{ url('/#servicios') }}" class="hover:text-white transition-colors">Validación de Receta Digital</a></li>
-            <li><a href="{{ url('/#servicios') }}" class="hover:text-white transition-colors">Farmacovigilancia Activa</a></li>
-            <li><a href="{{ url('/#servicios') }}" class="hover:text-white transition-colors">Despacho Domiciliario Seguro</a></li>
-            <li><a href="{{ url('/#servicios') }}" class="hover:text-white transition-colors">Convenios y Aseguradoras</a></li>
-            <li><a href="{{ url('/#servicios') }}" class="hover:text-white transition-colors">Turnos Oficiales Nocturnos</a></li>
-          </ul>
-        </div>
-
-        {{-- Columna 4: Atención & Contacto --}}
-        <div>
-          <h4 class="font-semibold text-white text-sm uppercase tracking-wider mb-3">Atención de Urgencia</h4>
-          <div class="space-y-2 text-xs">
-            <p><span class="text-white font-semibold">Central Telefónica:</span> {{ $datosFarmacia['telefono'] ?? 'Consulta en farmacia' }}</p>
-            <p><span class="text-white font-semibold">Dirección:</span> {{ $datosFarmacia['direccion'] ?? 'Consulta la ubicación con el personal' }}</p>
-            <p><span class="text-white font-semibold">Horario:</span> {{ $datosFarmacia['horario'] ?? 'Consulta el horario con el personal' }}</p>
-            <div class="pt-2">
-              <a href="{{ route('login') }}" class="inline-block px-3 py-1.5 rounded-lg bg-[#1f7a8c] text-white text-xs font-semibold hover:bg-[#175f6d] transition-colors">
-                Acceso Personal Autorizado &rarr;
-              </a>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-[#bfdbf7]/70 gap-3">
-        <span>© {{ date('Y') }} Vitalis PharmaSys S.A. Todos los derechos reservados.</span>
-        <span>Dispensación sujeta a la legislación sanitaria vigente</span>
-      </div>
-    </div>
-  </footer>
-
-</body>
-</html>
+<footer id="contacto" class="w-full bg-[#022b3a] text-[#bfdbf7] py-12"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-3 gap-8">
+<div><h2 class="font-brand text-2xl font-bold text-white">Vitalis PharmaSys</h2><p class="mt-4 text-sm leading-relaxed">Consulta medicamentos y organiza tus apartados para recogerlos en nuestra farmacia.</p></div>
+<nav aria-label="Información de la farmacia"><h2 class="font-semibold text-white mb-4">Encuentra lo que necesitas</h2><ul class="space-y-3 text-sm"><li><a href="{{ route('catalogo.index') }}" class="underline">Medicamentos</a></li><li><a href="{{ route('categorias.publicas') }}" class="underline">Categorías</a></li><li><a href="{{ route('promociones') }}" class="underline">Promociones vigentes</a></li><li><a href="{{ route('farmacia') }}#como-apartar" class="underline">Cómo apartar y recoger</a></li></ul></nav>
+<div class="space-y-3 text-sm"><h2 class="font-semibold text-white">Contacto y atención</h2><p>Teléfono: {{ ($datosFarmacia['telefono'] ?? '') ?: 'Consulta con el personal' }}</p><p>Dirección: {{ ($datosFarmacia['direccion'] ?? '') ?: 'Consulta con el personal' }}</p><p>Horario: {{ ($datosFarmacia['horario'] ?? '') ?: 'Consulta con el personal' }}</p><a href="{{ route('login') }}" class="inline-block underline pt-3">Acceso exclusivo del personal</a></div>
+</div><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-[#1f7a8c] text-xs">© {{ now()->year }} Vitalis PharmaSys · Pago y entrega en mostrador</div></footer>
+</body></html>
