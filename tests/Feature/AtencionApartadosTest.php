@@ -31,7 +31,7 @@ class AtencionApartadosTest extends MedicamentoTestCase
         $this->postJson("/api/apartados/{$ap1->id}/preparar")->assertForbidden();
 
         // Trabajador autorizado consulta bandeja, busca por folio y cliente, filtra por estado y ve detalle
-        $this->actingAs($almacen);
+        $this->actingAs($cajero);
         $this->get(route('gestion.apartados.index'))
             ->assertOk()
             ->assertSee($ap1->folio)
@@ -82,7 +82,7 @@ class AtencionApartadosTest extends MedicamentoTestCase
         $this->post(route('gestion.apartados.preparar', $apartado->id), [
             'preparacion_usuario_id' => $cajero->id,
             'observaciones' => 'Tomado de anaquel',
-        ])->assertRedirect(route('gestion.apartados.show', $apartado->id));
+        ])->assertRedirect(route('gestion.preparacion.index'));
 
         $apartado->refresh();
         $this->assertSame(Apartado::ESTADO_EN_PREPARACION, $apartado->estado);
@@ -99,7 +99,7 @@ class AtencionApartadosTest extends MedicamentoTestCase
         $this->actingAs($almacen);
         $this->post(route('gestion.apartados.listo', $apartado->id), [
             'observaciones' => 'Listo en mostrador 1',
-        ])->assertRedirect(route('gestion.apartados.show', $apartado->id));
+        ])->assertRedirect(route('gestion.preparacion.index'));
 
         $apartado->refresh();
         $this->assertSame(Apartado::ESTADO_LISTO_PARA_RECOGER, $apartado->estado);
@@ -111,16 +111,9 @@ class AtencionApartadosTest extends MedicamentoTestCase
         // Repetir marcado listo es rechazado
         $this->postJson("/api/apartados/{$apartado->id}/listo")->assertUnprocessable();
 
-        // Cancelación sin motivo es rechazada
-        $this->postJson("/api/apartados/{$apartado->id}/cancelar", ['motivo' => ''])->assertUnprocessable();
-
-        // Cancelación administrativa con motivo libera unidades
-        $this->post(route('gestion.apartados.cancelar', $apartado->id), [
-            'motivo' => 'Solicitud cancelada por cliente en mostrador',
-        ])->assertRedirect(route('gestion.apartados.show', $apartado->id));
-
+        $this->postJson("/api/apartados/{$apartado->id}/cancelar", ['motivo' => ''])->assertForbidden();
+        $this->actingAs($cliente)->postJson("/api/clientes/apartados/{$apartado->id}/cancelar", ['motivo' => 'Cancelación solicitada por el cliente'])->assertOk();
         $this->assertSame(Apartado::ESTADO_CANCELADO, $apartado->fresh()->estado);
-        $this->assertSame($almacen->id, $apartado->fresh()->cancelacion_usuario_id);
         $this->assertSame(10, app(DisponibilidadApartadoService::class)->obtenerDisponibleParaApartar($med));
     }
 }

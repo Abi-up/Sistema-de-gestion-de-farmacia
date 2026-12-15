@@ -163,9 +163,9 @@ class AtencionApartadosServiceTest extends TestCase
         }
 
         $this->apartadoService->iniciarPreparacion($apartado, $this->almacenista);
-        $cancelado = $this->apartadoService->cancelarApartado($apartado, $this->almacenista, 'Cliente desistió por teléfono');
+        $cancelado = $this->apartadoService->cancelarApartado($apartado, $this->cliente, 'Cliente desistió por teléfono');
         $this->assertSame(Apartado::ESTADO_CANCELADO, $cancelado->estado);
-        $this->assertSame($this->almacenista->id, $cancelado->cancelacion_usuario_id);
+        $this->assertSame($this->cliente->id, $cancelado->cancelacion_usuario_id);
         $this->assertSame(10, $this->lote->fresh()->cantidad_disponible);
         $this->assertSame(10, $this->disponibilidadService->obtenerDisponibleParaApartar($this->medicamento));
 
@@ -173,8 +173,8 @@ class AtencionApartadosServiceTest extends TestCase
             'apartado_id' => $apartado->id,
             'estado_anterior' => Apartado::ESTADO_EN_PREPARACION,
             'estado_nuevo' => Apartado::ESTADO_CANCELADO,
-            'accion' => 'CANCELACION_ADMIN',
-            'usuario_id' => $this->almacenista->id,
+            'accion' => 'CANCELACION_CLIENTE',
+            'usuario_id' => $this->cliente->id,
         ]);
 
         // Vencimiento libera unidades comprometidas una sola vez incluso si estaba EN_PREPARACION

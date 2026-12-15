@@ -116,7 +116,7 @@ class ApartadosTest extends MedicamentoTestCase
 
         // Encargado de inventario puede consultar, preparar y gestionar, pero NO entregar ventas
         $this->actingAs($almacen);
-        $this->get(route('gestion.apartados.index'))->assertOk()->assertSee($apartado->folio);
+        $this->get(route('gestion.preparacion.index'))->assertOk()->assertSee($apartado->folio);
         $this->postJson("/api/apartados/{$apartado->id}/entregar")->assertForbidden();
         $this->post(route('gestion.apartados.preparar', $apartado->id))->assertRedirect();
         $this->post(route('gestion.apartados.listo', $apartado->id))->assertRedirect();

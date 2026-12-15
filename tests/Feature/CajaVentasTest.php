@@ -32,14 +32,14 @@ class CajaVentasTest extends MedicamentoTestCase
         $this->actingAs($worker);
         $this->get('/gestion/ventas/create')->assertOk()->assertSee($med->nombre);
         $payload = ['token_operacion' => (string) Str::uuid(), 'items' => [
-            ['medicamento_id' => $med->id, 'cantidad' => 3, 'precio_unitario' => '0.01'],
+            ['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 3, 'precio_unitario' => '0.01'],
         ]];
         $sale = $this->postJson('/api/ventas', $payload)->assertCreated()->assertJsonPath('venta.total', '150.00')->json('venta');
-        $this->assertSame(0, $first->fresh()->cantidad_disponible);
-        $this->assertSame(4, $second->fresh()->cantidad_disponible);
+        $this->assertSame(2, $first->fresh()->cantidad_disponible);
+        $this->assertSame(2, $second->fresh()->cantidad_disponible);
         $this->postJson('/api/ventas', $payload)->assertCreated()->assertJsonPath('venta.id', $sale['id']);
         $this->assertDatabaseCount('ventas', 1);
-        $this->assertDatabaseCount('ventas_lotes', 2);
+        $this->assertDatabaseCount('ventas_lotes', 1);
         $this->get('/gestion/ventas/'.$sale['id'])->assertOk()->assertSee('Imprimir ticket');
         $changed = $payload;
         $changed['items'][0]['cantidad'] = 1;
@@ -59,9 +59,9 @@ class CajaVentasTest extends MedicamentoTestCase
         $cashier = $this->worker();
         $inventory = $this->worker('Encargado de inventario');
         $service = app(ApartadoService::class);
-        $reservation = $service->crearApartado($customer, [['medicamento_id' => $med->id, 'cantidad' => 3]]);
-        $other = $service->crearApartado(User::factory()->customer()->create(), [['medicamento_id' => $med->id, 'cantidad' => 2]]);
-        $this->actingAs($cashier)->postJson('/api/ventas', ['items' => [['medicamento_id' => $med->id, 'cantidad' => 2]]])->assertUnprocessable();
+        $reservation = $service->crearApartado($customer, [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 3]]);
+        $other = $service->crearApartado(User::factory()->customer()->create(), [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 2]]);
+        $this->actingAs($cashier)->postJson('/api/ventas', ['items' => [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 2]]])->assertUnprocessable();
         $this->assertDatabaseCount('ventas', 0);
         $service->iniciarPreparacion($reservation, $inventory);
         $service->marcarListoParaRecoger($reservation, $inventory);
@@ -79,10 +79,10 @@ class CajaVentasTest extends MedicamentoTestCase
         $med = $this->medication();
         $lot = $this->lot($med, ['fecha_caducidad' => today()]);
         $this->actingAs($this->worker());
-        $item = ['medicamento_id' => $med->id, 'cantidad' => 1];
+        $item = ['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 1];
         $this->postJson('/api/ventas', ['items' => [$item]])->assertUnprocessable();
         $this->postJson('/api/ventas', ['items' => [$item, $item]])->assertJsonValidationErrors('items.0.medicamento_id');
-        $this->postJson('/api/ventas', ['items' => [['medicamento_id' => $med->id, 'cantidad' => -1]]])->assertJsonValidationErrors('items.0.cantidad');
+        $this->postJson('/api/ventas', ['items' => [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => -1]]])->assertJsonValidationErrors('items.0.cantidad');
         $this->assertSame(20, $lot->fresh()->cantidad_disponible);
         $this->assertDatabaseCount('ventas', 0);
         $lot->update(['fecha_caducidad' => today()->addYear()]);
@@ -103,7 +103,7 @@ class CajaVentasTest extends MedicamentoTestCase
         $this->lot($med);
         $this->actingAs($this->worker());
         $this->get('/gestion/recetas/create')->assertOk()->assertSee('Dosis indicada');
-        $items = [['medicamento_id' => $med->id, 'cantidad' => 1]];
+        $items = [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 1]];
         $this->postJson('/api/ventas', ['items' => $items])->assertUnprocessable();
         $recipe = $this->postJson('/api/recetas', ['folio' => 'RX-CAJA-1', 'nombre_medico' => 'Médico de prueba',
             'cedula_profesional' => 'PRUEBA-1', 'fecha_emision' => today()->toDateString(),
@@ -119,7 +119,7 @@ class CajaVentasTest extends MedicamentoTestCase
         $med = $this->medication(['precio_venta' => '99999999.99']);
         $lot = $this->lot($med);
         $this->actingAs($this->worker())->postJson('/api/ventas', ['items' => [
-            ['medicamento_id' => $med->id, 'cantidad' => 2],
+            ['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 2],
         ]])->assertUnprocessable();
         $this->assertDatabaseCount('ventas', 0);
         $this->assertSame(20, $lot->fresh()->cantidad_disponible);
@@ -130,7 +130,7 @@ class CajaVentasTest extends MedicamentoTestCase
         $med = $this->medication();
         $this->lot($med);
         $this->actingAs($this->worker())->post('/gestion/ventas', ['token_operacion' => (string) Str::uuid(),
-            'items' => [['medicamento_id' => $med->id, 'cantidad' => 1]], 'porcentaje_impuesto' => 16,
+            'items' => [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 1]], 'porcentaje_impuesto' => 16,
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('52.78', Venta::firstOrFail()->total);
     }

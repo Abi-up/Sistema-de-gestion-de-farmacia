@@ -16,7 +16,7 @@ class SeparacionPortalesTest extends MedicamentoTestCase
 {
     public function test_launchers_and_dashboards_follow_effective_permissions_without_a_sidebar(): void
     {
-        foreach (['Administrador' => [8, 'Panel administrativo'], 'Encargado de inventario' => [13, 'Panel almacén'], 'Cajero' => [11, 'Panel comercial']] as $role => [$count, $heading]) {
+        foreach (['Administrador' => [8, 'Panel administrativo'], 'Encargado de inventario' => [12, 'Panel almacén'], 'Cajero' => [9, 'Panel comercial']] as $role => [$count, $heading]) {
             $response = $this->actingAs($this->worker($role))->get('/dashboard')->assertOk()->assertSee($heading)
                 ->assertSee('app-launcher-btn')->assertDontSee('<aside', false)->assertDontSee('Módulos de la farmacia');
             $this->assertSame($count, substr_count($response->getContent(), 'data-application='));
@@ -67,7 +67,7 @@ class SeparacionPortalesTest extends MedicamentoTestCase
         $this->get('/gestion/reportes?tipo=existencias')->assertForbidden();
         $this->get('/gestion/bitacora')->assertForbidden();
         $this->actingAs($this->worker('Encargado de inventario'));
-        foreach (['inventario', 'lotes', 'compras', 'proveedores', 'apartados'] as $path) { $this->get('/gestion/'.$path)->assertOk(); }
+        foreach (['inventario', 'lotes', 'compras', 'proveedores'] as $path) { $this->get('/gestion/'.$path)->assertOk(); }
         foreach (['ventas', 'caja', 'devoluciones'] as $path) { $this->get('/gestion/'.$path)->assertForbidden(); }
         $this->get('/gestion/reportes?tipo=existencias')->assertOk();
         $this->getJson('/api/reportes?tipo=ventas')->assertForbidden();
@@ -78,7 +78,7 @@ class SeparacionPortalesTest extends MedicamentoTestCase
         $med = $this->medication();
         $this->lot($med, ['costo_adquisicion' => '12.34']);
         $first = $this->worker();
-        $id = $this->actingAs($first)->postJson('/api/ventas', ['items' => [['medicamento_id' => $med->id, 'cantidad' => 1]]])
+        $id = $this->actingAs($first)->postJson('/api/ventas', ['items' => [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 1]]])
             ->assertCreated()->assertDontSee('costo_adquisicion')->assertDontSee($first->correo)->json('venta.id');
         $this->getJson('/api/ventas/'.$id)->assertOk()->assertDontSee('costo_adquisicion');
         $this->actingAs($this->worker())->getJson('/api/ventas')->assertOk()->assertJsonCount(0, 'data');
@@ -116,7 +116,7 @@ class SeparacionPortalesTest extends MedicamentoTestCase
         CajaTurno::where('usuario_id', $actor->id)->update(['cierre' => now()]);
         $med = $this->medication(['precio_venta' => '50.00']);
         $lot = $this->lot($med);
-        $payload = ['token_operacion' => (string) \Illuminate\Support\Str::uuid(), 'items' => [['medicamento_id' => $med->id, 'cantidad' => 2]]];
+        $payload = ['token_operacion' => (string) \Illuminate\Support\Str::uuid(), 'items' => [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 2]]];
         $this->actingAs($actor)->postJson('/api/ventas', $payload)->assertUnprocessable()->assertJsonValidationErrors('caja');
         $this->assertSame(20, $lot->fresh()->cantidad_disponible);
         $this->assertDatabaseCount('ventas', 0);
