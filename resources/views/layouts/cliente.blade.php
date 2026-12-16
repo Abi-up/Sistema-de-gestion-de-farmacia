@@ -9,7 +9,7 @@
 @foreach (['clientes.inicio' => 'Inicio', 'clientes.catalogo.index' => 'Catálogo', 'clientes.categorias' => 'Categorías', 'clientes.promociones' => 'Promociones', 'clientes.apartados.create' => 'Nuevo apartado', 'clientes.apartados.index' => 'Mis apartados', 'clientes.historial' => 'Historial', 'clientes.perfil' => 'Mi perfil'] as $route => $label)
 <a href="{{ route($route) }}" class="py-3 border-b-2 {{ request()->routeIs($route) ? 'font-bold border-[#1f7a8c]' : 'border-transparent' }}" @if (request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
 @endforeach
-</nav><div class="w-full"><x-buscador-catalogo :categorias="$categorias ?? null" /></div></div></header>
+</nav>@if(request()->routeIs("clientes.catalogo.*"))<div class="w-full"><x-buscador-catalogo :categorias="$categorias ?? null" /></div>@endif</div></header>
 <main id="contenido" tabindex="-1" class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 min-w-0">@include('components.feedback') @yield('content')</main>
 <footer class="border-t border-[#e8eff5] dark:border-[#1a3549] p-6 text-sm"><div class="max-w-7xl mx-auto flex flex-wrap justify-between gap-4"><span>Tu cuenta personal · Vitalis PharmaSys</span><a href="{{ route('farmacia') }}" target="_blank" rel="noopener" class="underline">Abrir sitio público ↗</a></div></footer>
 </body></html>

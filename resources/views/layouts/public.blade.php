@@ -124,7 +124,7 @@
 
       </div>
 
-      <form method="GET" action="{{ route('catalogo.index') }}" role="search" aria-label="Buscar medicamentos" class="grid grid-cols-[minmax(0,1fr)_auto] sm:flex sm:flex-wrap items-end gap-3 py-3 border-t border-[#e8eff5] dark:border-[#1a3549]">
+      @if(request()->routeIs("catalogo.*"))<form method="GET" action="{{ route('catalogo.index') }}" role="search" aria-label="Buscar medicamentos" class="grid grid-cols-[minmax(0,1fr)_auto] sm:flex sm:flex-wrap items-end gap-3 py-3 border-t border-[#e8eff5] dark:border-[#1a3549]">
         <div class="sm:flex-1 min-w-0">
           <label for="buscar-medicamentos" class="block text-xs font-semibold mb-2">Buscar medicamentos</label>
           <input id="buscar-medicamentos" name="q" type="search" value="{{ is_string(request('q')) ? request('q') : '' }}" maxlength="150" placeholder="Nombre, código o principio activo" class="w-full min-h-11 rounded-lg px-3 border border-[#bfdbf7] dark:border-[#315169] bg-[#f4f7f9] dark:bg-[#132838] focus-visible:outline-2 focus-visible:outline-[#1f7a8c]">
@@ -144,7 +144,7 @@
         @if (request()->filled('q') || request()->filled('categoria_id'))
           <a href="{{ route('catalogo.index') }}" class="py-3 underline text-sm">Limpiar</a>
         @endif
-      </form>
+      </form>@endif
 
       {{-- Fila 2: Sub-barra de Navegación Horizontal (Boceto 3) --}}
       {{-- inicio · productos · promociones · servicios · contacto --}}
