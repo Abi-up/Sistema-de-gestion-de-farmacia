@@ -78,10 +78,10 @@
           </div>
         </a>
 
-        {{-- Estado 24/7 de turno (Desktop) --}}
+        {{-- Información de la farmacia (Desktop) --}}
         <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#f4f7f9] dark:bg-[#132838] border border-[#e8eff5] dark:border-[#1a3549]">
           <span class="w-2.5 h-2.5 rounded-full bg-[#1f7a8c] animate-pulse"></span>
-          <span class="text-xs font-semibold text-[#022b3a] dark:text-[#bfdbf7]">Turno Oficial Abierto 24/7</span>
+          <span class="text-xs font-semibold text-[#022b3a] dark:text-[#bfdbf7]">Atención en farmacia</span>
           <span class="text-xs text-[#526e7d] dark:text-[#a1b8c7]">| {{ $datosFarmacia['nombre_farmacia'] ?? 'Nuestra farmacia' }}</span>
         </div>
 
@@ -173,11 +173,11 @@
         </a>
         <span class="text-[#bfdbf7] dark:text-[#1a3549] select-none">•</span>
 
-        <a href="{{ route('farmacia').'#contacto' }}"
+        <a href="{{ route('contacto') }}" @if(request()->routeIs('contacto')) aria-current="page" @endif
            class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:text-[#022b3a] dark:hover:text-[#ffffff] hover:bg-[#e1e5f2]/30 dark:hover:bg-[#132838] transition-colors">
           Contacto
         </a>
-      </nav>
+        <a href="{{ route('privacidad.integral') }}" class="px-4 py-1.5 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:text-[#1f7a8c]">Privacidad</a></nav>
 
       {{-- Menú Desplegable Móvil --}}
       <div id="mobile-nav" class="hidden md:hidden py-3 border-t border-[#e8eff5] dark:border-[#1a3549] flex flex-col gap-1">
@@ -185,7 +185,7 @@
         <a href="{{ route('catalogo.index') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Medicamentos</a>
         <a href="{{ route('promociones') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Promociones</a>
         <a href="{{ route('farmacia').'#como-apartar' }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Cómo apartar</a>
-        <a href="{{ route('farmacia').'#contacto' }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Contacto</a>
+        <a href="{{ route('contacto') }}" @if(request()->routeIs('contacto')) aria-current="page" @endif class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7] hover:bg-[#f4f7f9] dark:hover:bg-[#132838]">Contacto</a><a href="{{ route('privacidad.integral') }}" class="px-3 py-2 rounded-lg text-sm font-semibold text-[#526e7d] dark:text-[#a1b8c7]">Privacidad</a>
       </div>
 
     </div>
@@ -199,6 +199,7 @@
 <footer id="contacto" class="w-full bg-[#022b3a] text-[#bfdbf7] py-12"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-3 gap-8">
 <div><h2 class="font-brand text-2xl font-bold text-white">Vitalis PharmaSys</h2><p class="mt-4 text-sm leading-relaxed">Consulta medicamentos y organiza tus apartados para recogerlos en nuestra farmacia.</p></div>
 <nav aria-label="Información de la farmacia"><h2 class="font-semibold text-white mb-4">Encuentra lo que necesitas</h2><ul class="space-y-3 text-sm"><li><a href="{{ route('catalogo.index') }}" class="underline">Medicamentos</a></li><li><a href="{{ route('categorias.publicas') }}" class="underline">Categorías</a></li><li><a href="{{ route('promociones') }}" class="underline">Promociones vigentes</a></li><li><a href="{{ route('farmacia') }}#como-apartar" class="underline">Cómo apartar y recoger</a></li></ul></nav>
-<div class="space-y-3 text-sm"><h2 class="font-semibold text-white">Contacto y atención</h2><p>Teléfono: {{ ($datosFarmacia['telefono'] ?? '') ?: 'Consulta con el personal' }}</p><p>Dirección: {{ ($datosFarmacia['direccion'] ?? '') ?: 'Consulta con el personal' }}</p><p>Horario: {{ ($datosFarmacia['horario'] ?? '') ?: 'Consulta con el personal' }}</p><a href="{{ route('login') }}" class="inline-block underline pt-3">Acceso exclusivo del personal</a></div>
-</div><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-[#1f7a8c] text-xs">© {{ now()->year }} Vitalis PharmaSys · Pago y entrega en mostrador</div></footer>
+<div class="space-y-3 text-sm"><h2 class="font-semibold text-white">Contacto y atención</h2><x-contacto-datos :datos="$datosFarmacia" :compacto="true" /><a href="{{ route('contacto') }}" class="inline-block underline min-h-11 py-3">Ver contacto y mapa →</a><a href="{{ route('login') }}" class="block underline pt-3">Acceso exclusivo del personal</a></div>
+</div>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 flex flex-wrap gap-5 text-sm"><a class="underline" href="{{ route('privacidad.integral') }}">Aviso de privacidad integral</a><a class="underline" href="{{ route('privacidad.simplificado') }}">Aviso simplificado</a></div><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-[#1f7a8c] text-xs">© {{ now()->year }} Vitalis PharmaSys · Pago y entrega en mostrador</div></footer>
 </body></html>

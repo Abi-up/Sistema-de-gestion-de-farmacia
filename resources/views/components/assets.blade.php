@@ -27,7 +27,7 @@
         if (button) { button.dataset.originalLabel = button.textContent; button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Procesando…'; }
     });
     window.addEventListener('pageshow', function () {
-        document.querySelectorAll('[aria-busy="true"]').forEach(function (button) { button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = button.dataset.originalLabel || 'Continuar'; });
+        document.querySelectorAll('button[aria-busy="true"]').forEach(function (button) { button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = button.dataset.originalLabel || 'Continuar'; });
     });
 </script>
 

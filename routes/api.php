@@ -14,6 +14,7 @@ use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\MedicamentoController;
 use App\Http\Controllers\PresentacionController;
 use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\PrivacidadController;
 use App\Http\Controllers\RecepcionController;
 use App\Http\Controllers\RecetaController;
 use App\Http\Controllers\ReporteController;
@@ -25,6 +26,8 @@ use Illuminate\Support\Facades\Route;
 | Rutas API - Sistema de Gestión de Farmacia
 |--------------------------------------------------------------------------
 */
+
+Route::get('privacidad/vigente', [PrivacidadController::class, 'vigente'])->middleware('throttle:60,1')->name('privacidad.vigente');
 
 Route::middleware(['web', 'portal:TRABAJADOR'])->group(function (): void {
     Route::get('ventas', [VentaController::class, 'index'])->middleware('permiso:ventas.consultar');

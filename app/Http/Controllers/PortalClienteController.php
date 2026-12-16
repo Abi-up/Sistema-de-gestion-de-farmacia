@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Apartado;
 use App\Models\Categoria;
+use App\Models\Configuracion;
 use App\Models\Promocion;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -27,6 +28,11 @@ class PortalClienteController extends Controller implements HasMiddleware
     public function promociones(): View
     {
         return view('catalogo-publico.promociones', ['promociones' => Promocion::vigentes()->with('medicamentos:id,nombre,activo')->orderByDesc('desde')->paginate(12)]);
+    }
+
+    public function contacto(): View
+    {
+        return view('catalogo-publico.contacto', ['datosFarmacia' => Configuracion::contactoPublico()]);
     }
 
     public function historial(Request $request): View

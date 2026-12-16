@@ -11,5 +11,5 @@
 @endforeach
 </nav>@if(request()->routeIs("clientes.catalogo.*"))<div class="w-full"><x-buscador-catalogo :categorias="$categorias ?? null" /></div>@endif</div></header>
 <main id="contenido" tabindex="-1" class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 min-w-0">@include('components.feedback') @yield('content')</main>
-<footer class="border-t border-[#e8eff5] dark:border-[#1a3549] p-6 text-sm"><div class="max-w-7xl mx-auto flex flex-wrap justify-between gap-4"><span>Tu cuenta personal · Vitalis PharmaSys</span><a href="{{ route('farmacia') }}" target="_blank" rel="noopener" class="underline">Abrir sitio público ↗</a></div></footer>
+<footer class="border-t border-[#e8eff5] dark:border-[#1a3549] p-6 text-sm"><div class="max-w-7xl mx-auto flex flex-wrap justify-between gap-4"><span>Tu cuenta personal · Vitalis PharmaSys</span><a class="underline" href="{{ route('privacidad.aceptar') }}">Privacidad y mi aceptación</a><a href="{{ route('farmacia') }}" target="_blank" rel="noopener" class="underline">Abrir sitio público ↗</a></div></footer>
 </body></html>

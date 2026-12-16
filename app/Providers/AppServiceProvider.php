@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View;
 
@@ -32,8 +31,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         view()->composer('layouts.public', function (View $view): void {
-            $view->with('datosFarmacia', Schema::hasTable('configuraciones')
-                ? Configuracion::pluck('valor', 'clave') : collect());
+            if (! array_key_exists('datosFarmacia', $view->getData())) {
+                $view->with('datosFarmacia', Configuracion::contactoPublico());
+            }
         });
         Blade::if('permission', fn (string $permission): bool => auth()->user()?->hasPermission($permission) ?? false);
 
