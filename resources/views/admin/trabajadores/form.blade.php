@@ -10,7 +10,7 @@
             <x-form-field name="nombre" label="Nombre" :value="$trabajador->nombre" required maxlength="100" />
             <x-form-field name="apellidos" label="Apellidos" :value="$trabajador->apellidos" required maxlength="100" />
             <x-form-field name="correo" label="Correo electrónico" type="email" :value="$trabajador->correo" required maxlength="150" />
-            <x-form-field name="usuario" label="Nombre de usuario" :value="$trabajador->usuario" required maxlength="50" />
+            <x-form-field name="usuario" label="Nombre de usuario" :value="$trabajador->usuario" :readonly="$trabajador->usuario === 'demo_admin'" required maxlength="50" />
             <x-form-field name="telefono" label="Teléfono (opcional)" type="tel" :value="$trabajador->telefono" maxlength="20" />
         </div>
         <p class="text-sm">La contraseña debe tener al menos 12 caracteres, mayúsculas, minúsculas y números. Al editar, déjala vacía para conservarla.</p>
@@ -18,7 +18,7 @@
             <x-form-field name="password" label="Contraseña" type="password" autocomplete="new-password" :required="! $trabajador->exists" maxlength="255" />
             <x-form-field name="password_confirmation" label="Confirmar contraseña" type="password" autocomplete="new-password" :required="! $trabajador->exists" maxlength="255" />
         </div>
-        @php($isSelf = $trabajador->id === auth()->id())
+        @php($isSelf = $trabajador->id === auth()->id() || $trabajador->usuario === 'demo_admin')
         <fieldset class="space-y-3">
             <legend class="font-semibold mb-3">Rol de trabajo</legend>
             @foreach ($roles as $rol)
@@ -32,7 +32,7 @@
             <select id="estado" name="estado" class="rounded-lg p-3 bg-white dark:bg-[#132838] border border-[#bfdbf7]" @disabled($isSelf)>
                 @foreach (['ACTIVO' => 'Activa', 'INACTIVO' => 'Inactiva'] as $value => $label)<option value="{{ $value }}" @selected(old('estado', $trabajador->estado ?? 'ACTIVO') === $value)>{{ $label }}</option>@endforeach
             </select>
-            @if ($isSelf)<input type="hidden" name="estado" value="{{ $trabajador->estado }}"><p class="mt-3 text-sm">No puedes modificar tus propios roles ni desactivar tu cuenta.</p>@endif
+            @if ($isSelf)<input type="hidden" name="estado" value="{{ $trabajador->estado }}"><p class="mt-3 text-sm">No puedes desactivar tu cuenta ni cambiar sus roles. La cuenta demo principal también está protegida.</p>@endif
         </div>
         <div class="flex flex-wrap items-center gap-5"><button class="rounded-lg bg-[#1f7a8c] text-white font-semibold px-5 py-3">Guardar trabajador</button><a class="underline" href="{{ route('admin.trabajadores.index') }}">Cancelar</a></div>
     </form>

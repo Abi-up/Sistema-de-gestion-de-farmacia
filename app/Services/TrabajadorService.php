@@ -17,7 +17,7 @@ class TrabajadorService
             $adminRole = Rol::where('nombre', 'Administrador')->lockForUpdate()->firstOrFail();
             $actor->refresh();
             abort_unless($actor->hasRole('Administrador') && $actor->hasPermission('trabajadores.gestionar'), 403);
-            $target = $worker ? User::whereKey($worker->id)->lockForUpdate()->firstOrFail() : new User();
+            $target = $worker ? User::whereKey($worker->id)->lockForUpdate()->firstOrFail() : new User;
             abort_if($target->exists && $target->tipo_cuenta !== User::TRABAJADOR, 404);
             $roleIds = array_map('intval', $data['roles']);
             $roles = Rol::whereIn('id', $roleIds)->where('activo', true)->whereIn('nombre', array_keys(config('rbac.roles')))->get();
@@ -36,6 +36,8 @@ class TrabajadorService
                     ->where('id', '!=', $target->id)->whereHas('roles', fn (Builder $query): Builder => $query->where('roles.id', $adminRole->id)->where('activo', true))->exists();
                 abort_unless($anotherAdministrator, 422, 'Debe existir al menos un administrador activo.');
             }
+
+            abort_if($target->exists && $target->usuario === 'demo_admin' && ($data['estado'] !== 'ACTIVO' || ! in_array($adminRole->id, $roleIds, true) || $data['usuario'] !== 'demo_admin'), 403, 'La cuenta administrativa de demostración está protegida.');
 
             $securityChanged = $target->exists && ($target->estado !== $data['estado'] || $previousRoles !== $roleIds || ! empty($data['password']));
             $target->fill(collect($data)->only(['nombre', 'apellidos', 'correo', 'usuario', 'telefono', 'estado'])->all());
