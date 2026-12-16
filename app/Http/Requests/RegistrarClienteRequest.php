@@ -16,7 +16,10 @@ class RegistrarClienteRequest extends FormRequest
         }
     }
 
-    public function authorize(): bool { return true; }
+    public function authorize(): bool
+    {
+        return true;
+    }
 
     /** @return array<string, string> */
     public function messages(): array
@@ -28,6 +31,7 @@ class RegistrarClienteRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'usuario' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9_.-]+$/', 'unique:usuarios,usuario'],
             'nombre' => ['required', 'string', 'max:100'],
             'apellidos' => ['required', 'string', 'max:100'],
             'correo' => ['required', 'email', 'max:150', 'unique:usuarios,correo'],

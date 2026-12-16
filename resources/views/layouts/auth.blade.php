@@ -20,7 +20,7 @@
                 </div>
                 <div class="text-sm space-y-3">
                     <p>Portal de {{ $portal === 'CLIENTE' ? 'clientes' : 'trabajadores' }}</p>
-                    <a class="underline underline-offset-4" href="{{ $portal === 'CLIENTE' ? route('login') : route('clientes.login') }}">{{ $portal === 'CLIENTE' ? 'Soy trabajador' : 'Soy cliente' }}</a>
+                    @if($portal !== 'CLIENTE')<a class="underline underline-offset-4" href="{{ route('clientes.login') }}">Soy cliente</a>@endif
                 </div>
             </section>
             <section class="p-6 sm:p-10 lg:p-12">

@@ -5,7 +5,7 @@
 <p class="text-sm text-[#526e7d] dark:text-[#a1b8c7] mb-6">Ingresa tus credenciales para continuar.</p>
 <form method="POST" action="{{ route($prefix.'.login.store') }}" class="space-y-5">
     @csrf
-    <x-form-field name="usuario" :label="$portal === 'CLIENTE' ? 'Correo electrónico' : 'Usuario o correo electrónico'" autocomplete="username" required maxlength="150" />
+    <x-form-field name="usuario" :label="$portal === 'CLIENTE' ? 'Correo electrónico' : 'Nombre de usuario (respeta mayúsculas y minúsculas)'" autocomplete="username" required maxlength="150" />
     <x-form-field name="password" label="Contraseña" type="password" autocomplete="current-password" required maxlength="255" />
     <div class="flex flex-wrap justify-between items-center gap-4 text-sm">
         <label class="flex items-center gap-2 min-h-11"><input type="checkbox" name="remember" value="1" @checked(old('remember'))>Recordarme</label>

@@ -4,7 +4,7 @@
 <section class="max-w-2xl py-6">
     <h1 class="font-brand text-3xl font-bold mb-3">Mi perfil</h1>
     <p class="mb-8 text-sm text-[#526e7d] dark:text-[#a1b8c7]">Solo tú puedes editar esta información. Para cambiar el correo, confirma tu contraseña actual.</p>
-    <form method="POST" action="{{ route('clientes.perfil.update') }}" class="space-y-5">
+    <p class="mb-5 text-sm">Tu usuario para iniciar sesión: <strong>{{ $cliente->usuario }}</strong>. Respeta sus mayúsculas y minúsculas.</p><form method="POST" action="{{ route('clientes.perfil.update') }}" class="space-y-5">
         @csrf @method('PUT')
         <x-form-field name="nombre" label="Nombre" :value="$cliente->nombre" autocomplete="given-name" required maxlength="100" />
         <x-form-field name="apellidos" label="Apellidos" :value="$cliente->apellidos" autocomplete="family-name" required maxlength="100" />

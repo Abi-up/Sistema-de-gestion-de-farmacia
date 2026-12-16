@@ -4,7 +4,7 @@
 <p class="text-sm text-[#526e7d] dark:text-[#a1b8c7] mb-6">Este registro crea únicamente una cuenta de cliente.</p>
 <form method="POST" action="{{ route('clientes.register.store') }}" class="space-y-5">
     @csrf
-    <x-form-field name="nombre" label="Nombre" autocomplete="given-name" required maxlength="100" />
+    <x-form-field name="usuario" label="Nombre de usuario" autocomplete="username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9_.\-]+" /><p class="text-sm">Conserva las mayúsculas y minúsculas de tu usuario al iniciar sesión.</p><x-form-field name="nombre" label="Nombre" autocomplete="given-name" required maxlength="100" />
     <x-form-field name="apellidos" label="Apellidos" autocomplete="family-name" required maxlength="100" />
     <x-form-field name="correo" label="Correo electrónico" type="email" autocomplete="email" required maxlength="150" />
     <x-form-field name="telefono" label="Teléfono (opcional)" type="tel" autocomplete="tel" maxlength="20" />

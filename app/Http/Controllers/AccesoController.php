@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -27,20 +26,20 @@ class AccesoController extends Controller
     {
         $portal = $this->portal($request);
         $identifier = trim($request->string('usuario')->toString());
-        $key = 'login:'.hash('sha256', $portal.'|'.Str::lower($identifier).'|'.$request->ip());
+        $key = 'login:'.hash('sha256', $portal.'|'.$identifier.'|'.$request->ip());
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages(['usuario' => 'Demasiados intentos. Intenta nuevamente en '.RateLimiter::availableIn($key).' segundos.']);
         }
 
         $credentials = [
-            str_contains($identifier, '@') ? 'correo' : 'usuario' => str_contains($identifier, '@') ? Str::lower($identifier) : $identifier,
+            'usuario' => $identifier,
             'password' => $request->input('password'),
             'tipo_cuenta' => $portal,
             'estado' => 'ACTIVO',
         ];
 
-        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::guard('web')->attemptWhen($credentials, fn (User $user): bool => $user->usuario === $identifier, $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
             app(BitacoraService::class)->registrar(null, 'SEGURIDAD', 'LOGIN_FALLIDO', 'Intento de acceso rechazado', [
                 'resultado' => 'RECHAZADO', 'portal' => $portal, 'ip' => $request->ip(),
@@ -67,7 +66,7 @@ class AccesoController extends Controller
         $user = DB::transaction(function () use ($request): User {
             $user = new User($request->safe()->only(['nombre', 'apellidos', 'correo', 'telefono']));
             $user->forceFill([
-                'usuario' => 'cliente_'.Str::lower((string) Str::ulid()),
+                'usuario' => $request->input('usuario'),
                 'contrasena_hash' => $request->input('password'),
                 'tipo_cuenta' => User::CLIENTE,
                 'estado' => 'ACTIVO',

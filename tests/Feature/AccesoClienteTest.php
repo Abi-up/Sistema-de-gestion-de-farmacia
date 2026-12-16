@@ -12,7 +12,7 @@ class AccesoClienteTest extends PortalTestCase
     /** @return array<string, string> */
     private function registrationData(): array
     {
-        return ['nombre' => 'Ana', 'apellidos' => 'Prueba', 'correo' => 'ana@example.test',
+        return ['usuario' => 'Ana.Prueba', 'nombre' => 'Ana', 'apellidos' => 'Prueba', 'correo' => 'ana@example.test',
             'password' => 'ClienteSeguro123', 'password_confirmation' => 'ClienteSeguro123'];
     }
 
@@ -45,7 +45,7 @@ class AccesoClienteTest extends PortalTestCase
     public function test_customer_login_and_logout_use_the_customer_portal(): void
     {
         $customer = User::factory()->customer()->create();
-        $this->post(route('clientes.login.store'), ['usuario' => $customer->correo, 'password' => 'password'])->assertRedirect(route('clientes.inicio'));
+        $this->post(route('clientes.login.store'), ['usuario' => $customer->usuario, 'password' => 'password'])->assertRedirect(route('clientes.inicio'));
         $this->get(route('clientes.inicio'))->assertOk()->assertSee($customer->nombre);
         $this->post(route('clientes.logout'))->assertRedirect(route('clientes.login'));
         $this->assertGuest();
@@ -97,7 +97,7 @@ class AccesoClienteTest extends PortalTestCase
     {
         $customer = User::factory()->customer()->create();
         $worker = $this->worker();
-        $this->post(route('trabajadores.login.store'), ['usuario' => $customer->correo, 'password' => 'password'])->assertSessionHasErrors('usuario');
+        $this->post(route('trabajadores.login.store'), ['usuario' => $customer->usuario, 'password' => 'password'])->assertSessionHasErrors('usuario');
         $this->post(route('clientes.login.store'), ['usuario' => $worker->correo, 'password' => 'password'])->assertSessionHasErrors('usuario');
         $this->assertGuest();
     }
@@ -115,7 +115,7 @@ class AccesoClienteTest extends PortalTestCase
     public function test_inactive_customer_cannot_log_in(): void
     {
         $customer = User::factory()->customer()->inactive()->create();
-        $this->post(route('clientes.login.store'), ['usuario' => $customer->correo, 'password' => 'password'])->assertSessionHasErrors('usuario');
+        $this->post(route('clientes.login.store'), ['usuario' => $customer->usuario, 'password' => 'password'])->assertSessionHasErrors('usuario');
         $this->assertGuest();
     }
 }
