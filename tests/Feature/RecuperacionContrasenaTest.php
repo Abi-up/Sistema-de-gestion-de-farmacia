@@ -60,14 +60,15 @@ class RecuperacionContrasenaTest extends PortalTestCase
         });
     }
 
-    public function test_unknown_and_wrong_portal_accounts_receive_the_same_public_response(): void
+    public function test_unknown_addresses_receive_no_message_and_registered_workers_can_request_from_either_portal(): void
     {
         Notification::fake();
         $worker = $this->worker();
         $this->post(route('clientes.password.email'), ['correo' => 'unknown@example.test'])->assertSessionHas('status');
+        Notification::assertNothingSent();
         $message = session('status');
         $this->post(route('clientes.password.email'), ['correo' => $worker->correo])->assertSessionHas('status', $message);
-        Notification::assertNothingSent();
+        Notification::assertSentTo($worker, ResetPassword::class);
     }
 
     public function test_valid_token_changes_the_hash_and_is_consumed_once(): void

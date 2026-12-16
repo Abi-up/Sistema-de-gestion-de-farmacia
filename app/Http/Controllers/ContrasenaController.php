@@ -25,15 +25,25 @@ class ContrasenaController extends Controller
     public function email(Request $request): RedirectResponse
     {
         $data = $request->validate(['correo' => ['required', 'email', 'max:150']], config('auth.validation_messages'));
+        if (! app()->runningUnitTests() && (config('mail.default') !== 'smtp'
+            || blank(config('mail.mailers.smtp.username')) || blank(config('mail.mailers.smtp.password'))
+            || ! filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL))) {
+            throw ValidationException::withMessages(['correo' => 'El correo de recuperación aún no está configurado. Contacta al responsable de la farmacia.']);
+        }
+        $user = User::where('correo', Str::lower(trim($data['correo'])))->where('estado', 'ACTIVO')->first();
         try {
-            Password::broker('users')->sendResetLink([
-                'correo' => Str::lower(trim($data['correo'])), 'tipo_cuenta' => $this->portal($request), 'estado' => 'ACTIVO',
-            ]);
+            if ($user) {
+                Password::broker('users')->sendResetLink(['correo' => $user->correo, 'estado' => 'ACTIVO']);
+            }
         } catch (TransportExceptionInterface) {
+            if ($user) {
+                Password::broker('users')->deleteToken($user);
+            }
             Log::warning('No fue posible entregar un correo de recuperación. Revisa el transporte SMTP.');
+            throw ValidationException::withMessages(['correo' => 'No fue posible enviar el enlace. Intenta nuevamente o contacta al responsable de la farmacia.']);
         }
 
-        return back()->with('status', 'Si existe una cuenta activa para este portal, recibirás un enlace para restablecer tu contraseña.');
+        return back()->with('status', 'Si el correo pertenece a una cuenta activa, recibirás un enlace para restablecer tu contraseña.');
     }
 
     public function form(Request $request, string $token): View
