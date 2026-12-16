@@ -30,3 +30,5 @@
         document.querySelectorAll('[aria-busy="true"]').forEach(function (button) { button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = button.dataset.originalLabel || 'Continuar'; });
     });
 </script>
+
+<script src="{{ asset('js/autocompletado.js') }}" defer></script>

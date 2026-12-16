@@ -18,8 +18,13 @@ class GuardarMedicamentoRequest extends FormRequest
     {
         $medication = $this->route('medicamento');
         $medication = $medication instanceof Medicamento ? $medication : null;
+        $identity = Rule::unique('medicamentos', 'nombre')->ignore($medication?->id);
+        foreach (['principio_activo', 'formula', 'categoria_id', 'marca_id', 'laboratorio_id', 'presentacion_id'] as $field) {
+            $value = $this->input($field);
+            $identity->where($field, is_scalar($value) ? $value : null);
+        }
         $rules = [
-            'nombre' => ['required', 'string', 'max:150'],
+            'nombre' => ['bail', 'required', 'string', 'max:150', $identity],
             'principio_activo' => ['nullable', 'string', 'max:150'],
             'formula' => ['nullable', 'string', 'max:5000'],
             'descripcion' => ['nullable', 'string', 'max:5000'],
@@ -44,6 +49,7 @@ class GuardarMedicamentoRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return [...config('auth.validation_messages'), 'decimal' => 'El precio de venta admite como máximo dos decimales.'];
+        return [...config('auth.validation_messages'), 'decimal' => 'El precio de venta admite como máximo dos decimales.',
+            'nombre.unique' => 'Ya existe un medicamento con este nombre, composición y catálogos. Utiliza su registro para gestionar los lotes o editarlo.'];
     }
 }

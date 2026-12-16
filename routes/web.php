@@ -4,6 +4,7 @@ use App\Http\Controllers\AccesoController;
 use App\Http\Controllers\AdministracionController;
 use App\Http\Controllers\ApartadoAdminController;
 use App\Http\Controllers\ApartadoClienteController;
+use App\Http\Controllers\AutocompletadoController;
 use App\Http\Controllers\CaducidadController;
 use App\Http\Controllers\CajaController;
 use App\Http\Controllers\CatalogoPublicoController;
@@ -58,6 +59,7 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('portal:TRABAJADOR')->group(function (): void {
     Route::prefix('gestion')->name('gestion.')->group(function (): void {
+        Route::get('autocompletar/{recurso}', [AutocompletadoController::class, 'index'])->name('autocompletar');
         Route::get('preparacion', [ApartadoAdminController::class, 'preparacion'])->middleware('permiso:apartados.preparar')->name('preparacion.index');
         Route::post('preparacion/{id}', [ApartadoAdminController::class, 'prepararDesdeBandeja'])->whereNumber('id')->middleware('permiso:apartados.preparar')->name('preparacion.actualizar');
         Route::get('disponibilidad', [InventarioController::class, 'disponibilidad'])->middleware('permiso:inventario.consultar')->name('disponibilidad');

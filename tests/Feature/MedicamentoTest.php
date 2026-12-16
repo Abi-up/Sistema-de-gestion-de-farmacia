@@ -36,7 +36,7 @@ class MedicamentoTest extends MedicamentoTestCase
     {
         $existing = $this->medication(['codigo_barras' => 'UNICO']);
         $this->postJson('/api/medicamentos', $this->medicationData($existing))->assertUnprocessable()->assertJsonValidationErrors('codigo_barras');
-        $this->postJson('/api/medicamentos', [...$this->medicationData($existing), 'codigo_barras' => null])->assertCreated();
+        $this->postJson('/api/medicamentos', [...$this->medicationData($existing), 'nombre' => 'Otro medicamento sin código', 'codigo_barras' => null])->assertCreated();
         $this->putJson('/api/medicamentos/'.$existing->id, $this->medicationData($existing))->assertOk();
     }
 

@@ -2,7 +2,7 @@
 @section('title', $catalogo['title'])
 @section('content')
 <section class="max-w-2xl"><h1 class="font-brand text-3xl font-bold mb-7">{{ $registro->exists ? 'Editar' : 'Registrar' }} · {{ $catalogo['title'] }}</h1>
-<form method="POST" action="{{ $registro->exists ? route('gestion.'.$resource.'.update', $registro->id) : route('gestion.'.$resource.'.store') }}" class="space-y-5">
+<form @if (! $registro->exists) data-catalog-reference="{{ route('gestion.autocompletar', $resource) }}" @endif method="POST" action="{{ $registro->exists ? route('gestion.'.$resource.'.update', $registro->id) : route('gestion.'.$resource.'.store') }}" class="space-y-5">
     @csrf @if ($registro->exists) @method('PUT') @endif
     @foreach ($catalogo['fields'] as $field => [$label, $type, $max])
         @if ($type === 'textarea')
