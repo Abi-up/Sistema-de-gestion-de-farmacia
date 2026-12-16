@@ -66,7 +66,7 @@
         return {refresh, status};
     }
     function enhanceSelect(select) {
-        if (widgets.has(select) || select.disabled || select.multiple || select.matches('[data-sale-lot], .apartado-med')) return;
+        if (widgets.has(select) || select.disabled || select.multiple || select.matches('[data-sale-lot], .apartado-med, [name^="items["]')) return;
         const field = select.name.split('[').pop().replace(']', '');
         if (!resources.has(field) || field === 'categoria_id') return;
         widgets.set(select, true);

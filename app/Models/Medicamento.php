@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Medicamento extends Model
 {
     use HasFactory;
+
+    public static function firmaCarrito(int $medicamentoId, int $usuarioId, string $operacion): string
+    {
+        return hash_hmac('sha256', $operacion.'|'.$usuarioId.'|'.$medicamentoId, (string) config('app.key'));
+    }
 
     /**
      * Tabla asociada al modelo en la base de datos.

@@ -31,6 +31,7 @@ class ApartadosTest extends MedicamentoTestCase
             'partidas' => [
                 [
                     'medicamento_id' => $med->id,
+                    'firma_medicamento' => \App\Models\Medicamento::firmaCarrito($med->id, $clienteA->id, 'apartado'),
                     'cantidad' => 4,
                     'precio_unitario' => 1.00,
                 ],

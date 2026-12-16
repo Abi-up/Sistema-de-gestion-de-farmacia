@@ -6,6 +6,40 @@ document.querySelectorAll('[data-cart-search]').forEach((search) => {
     const rowsSelector = search.dataset.cartRows;
     const options = Array.from(document.querySelector(selector)?.options || []).filter((option) => option.value);
     const normalize = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+    const form = search.closest('form'); document.querySelector(search.dataset.cartAdd).hidden = true;
+    const lockProduct = (select) => {
+        const row = select.closest(rowsSelector);
+        select.hidden = true;
+        select.disabled = true;
+        if (select.dataset.lockedProduct) select.value = select.dataset.lockedProduct;
+        if (!select.value) return;
+        select.dataset.lockedProduct = select.value;
+        let label = row.querySelector('[data-cart-product]');
+        if (!label) { label = document.createElement('p'); label.dataset.cartProduct = ''; select.before(label); }
+        label.textContent = `${select.selectedOptions[0].textContent.trim()} · Para cambiar el producto, quítalo y agrégalo desde el buscador.`;
+        [['medicamento_id', select.value], ['firma_medicamento', select.selectedOptions[0].dataset.cartSignature]].forEach(([field, value]) => {
+            let control = row.querySelector(`[data-cart-hidden="${field}"]`);
+            if (!control) { control = document.createElement('input'); control.type = 'hidden'; control.dataset.cartHidden = field; row.append(control); }
+            control.name = select.name.replace('[medicamento_id]', `[${field}]`); control.value = value || '';
+        });
+    };
+    const refreshProducts = () => {
+        form.querySelectorAll(selector).forEach(lockProduct);
+        input.setCustomValidity(Array.from(form.querySelectorAll(selector)).some((select) => select.value) ? '' : 'Agrega al menos un medicamento al carrito desde el buscador.');
+    };
+    form.addEventListener('change', refreshProducts, true);
+    form.addEventListener('click', (event) => {
+        if (!event.target.closest('[data-remove-row], .quitar-apartado-row')) return;
+        const row = event.target.closest(rowsSelector);
+        const select = row?.querySelector(selector);
+        if (!select) return;
+        delete select.dataset.lockedProduct;
+        row.querySelectorAll('[data-cart-product], [data-cart-hidden]').forEach((element) => element.remove());
+        select.value = '';
+        const quantity = row.querySelector('[name$="[cantidad]"]'); if (quantity) quantity.value = 1;
+    }, true);
+    new MutationObserver(refreshProducts).observe(form.querySelector(rowsSelector).parentElement, {childList: true});
+    refreshProducts();
     input.addEventListener('input', () => {
         results.replaceChildren();
         const query = normalize(input.value.trim());

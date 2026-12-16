@@ -130,7 +130,7 @@ class CajaVentasTest extends MedicamentoTestCase
         $med = $this->medication();
         $this->lot($med);
         $this->actingAs($this->worker())->post('/gestion/ventas', ['token_operacion' => (string) Str::uuid(),
-            'items' => [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 1]], 'porcentaje_impuesto' => 16,
+            'items' => [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 1, 'firma_medicamento' => \App\Models\Medicamento::firmaCarrito($med->id, auth()->id(), 'venta')]], 'porcentaje_impuesto' => 16,
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('52.78', Venta::firstOrFail()->total);
     }

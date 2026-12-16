@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Medicamento;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -34,6 +35,13 @@ class CrearApartadoRequest extends FormRequest
             'token_operacion' => ['nullable', 'string', 'max:64'],
             'partidas' => ['required', 'array', 'min:1'],
             'partidas.*.medicamento_id' => ['required', 'integer', 'distinct', 'exists:medicamentos,id'],
+            'partidas.*.firma_medicamento' => ['bail', $this->is('api/*') ? 'nullable' : 'required', 'string', 'size:64', function (string $attribute, mixed $value, \Closure $fail): void {
+                $index = explode('.', $attribute)[1];
+                $id = $this->input('partidas.'.$index.'.medicamento_id');
+                if (! is_numeric($id) || ! hash_equals(Medicamento::firmaCarrito((int) $id, $this->user()->id, 'apartado'), (string) $value)) {
+                    $fail('El medicamento del apartado cambió. Elimínalo y agrégalo nuevamente mediante el buscador.');
+                }
+            }],
             'partidas.*.cantidad' => ['required', 'integer', 'min:1', 'max:1000'],
         ];
     }

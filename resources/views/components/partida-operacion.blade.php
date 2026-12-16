@@ -7,7 +7,7 @@
             <option value="">Selecciona un medicamento</option>
 
 @foreach ($medicamentos as $medicamento)
-                <option data-recipe="{{ $medicamento->requiere_receta ? 1 : 0 }}" value="{{ $medicamento->id }}" @selected((string) (is_scalar($row['medicamento_id'] ?? '') ? ($row['medicamento_id'] ?? '') : '') === (string) $medicamento->id)>{{ $medicamento->nombre }}{{ $medicamento->codigo_barras ? ' · Código: '.$medicamento->codigo_barras : '' }}{{ $medicamento->principio_activo ? ' · '.$medicamento->principio_activo : '' }}{{ $medicamento->precio_venta !== null ? ' · $'.number_format((float) $medicamento->precio_venta, 2) : '' }}{{ $medicamento->requiere_receta ? ' · Requiere receta' : '' }}</option>
+                <option data-cart-signature="{{ $name === 'items' ? \App\Models\Medicamento::firmaCarrito($medicamento->id, auth()->id(), 'venta') : '' }}" data-recipe="{{ $medicamento->requiere_receta ? 1 : 0 }}" value="{{ $medicamento->id }}" @selected((string) (is_scalar($row['medicamento_id'] ?? '') ? ($row['medicamento_id'] ?? '') : '') === (string) $medicamento->id)>{{ $medicamento->nombre }}{{ $medicamento->codigo_barras ? ' · Código: '.$medicamento->codigo_barras : '' }}{{ $medicamento->principio_activo ? ' · '.$medicamento->principio_activo : '' }}{{ $medicamento->precio_venta !== null ? ' · $'.number_format((float) $medicamento->precio_venta, 2) : '' }}{{ $medicamento->requiere_receta ? ' · Requiere receta' : '' }}</option>
 
 @endforeach
         </select>

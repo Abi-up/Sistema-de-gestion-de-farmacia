@@ -70,7 +70,7 @@
                                         <select name="partidas[{{ $idx }}][medicamento_id]" required class="w-full min-h-10 rounded-lg px-2 py-2 border border-[#bfdbf7] dark:border-[#315169] bg-white dark:bg-[#132838] apartado-med">
                                             <option value="">Selecciona un medicamento</option>
                                             @foreach ($productos as $prod)
-                                                <option value="{{ $prod['id'] }}"
+                                                <option data-cart-signature="{{ \App\Models\Medicamento::firmaCarrito($prod['id'], auth()->id(), 'apartado') }}" value="{{ $prod['id'] }}"
                                                     data-precio="{{ $prod['precio_venta'] ?? 0 }}"
                                                     data-disponible="1"
                                                     data-receta="{{ $prod['requiere_receta'] ? '1' : '0' }}"
@@ -121,7 +121,7 @@
                     <select name="partidas[__INDEX__][medicamento_id]" required class="w-full min-h-10 rounded-lg px-2 py-2 border border-[#bfdbf7] dark:border-[#315169] bg-white dark:bg-[#132838] apartado-med">
                         <option value="">Selecciona un medicamento</option>
                         @foreach ($productos as $prod)
-                            <option value="{{ $prod['id'] }}"
+                            <option data-cart-signature="{{ \App\Models\Medicamento::firmaCarrito($prod['id'], auth()->id(), 'apartado') }}" value="{{ $prod['id'] }}"
                                 data-precio="{{ $prod['precio_venta'] ?? 0 }}"
                                 data-disponible="1"
                                 data-receta="{{ $prod['requiere_receta'] ? '1' : '0' }}">
