@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\PrivacidadService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,13 +25,14 @@ class RegistrarClienteRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return config('auth.validation_messages');
+        return [...config('auth.validation_messages'), ...app(PrivacidadService::class)->mensajes()];
     }
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
+            ...app(PrivacidadService::class)->reglas(),
             'usuario' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9_.-]+$/', 'unique:usuarios,usuario'],
             'nombre' => ['required', 'string', 'max:100'],
             'apellidos' => ['required', 'string', 'max:100'],
@@ -42,7 +44,7 @@ class RegistrarClienteRequest extends FormRequest
             'permisos' => ['prohibited'],
             'tipo_cuenta' => ['prohibited'],
             'estado' => ['prohibited'],
-            'session_version' => ['prohibited'],
+            'session_version' => ['prohibited'], 'privacidad_pendiente' => ['prohibited'],
             'contrasena_hash' => ['prohibited'],
         ];
     }

@@ -31,6 +31,15 @@ class VerificarSesionActiva
             $request->session()->put('auth_session_version', $user->session_version);
         }
 
+        if ($user?->privacidad_pendiente && ! $request->routeIs('privacidad.*', 'trabajadores.logout', 'clientes.logout', 'trabajadores.login.store', 'clientes.login.store')
+            && $request->is('dashboard', 'gestion/*', 'admin/*', 'api/*', 'clientes/*')) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['message' => 'Debes leer y aceptar personalmente el aviso de privacidad antes de utilizar el sistema.'], 403)->header('Cache-Control', 'private, no-store');
+            }
+
+            return redirect()->route('privacidad.aceptar');
+        }
+
         $response = $next($request);
 
         if ($user || $request->is('clientes/*', 'trabajadores/*', 'admin/*', 'login', 'dashboard')) {

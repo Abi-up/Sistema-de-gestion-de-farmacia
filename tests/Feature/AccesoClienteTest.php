@@ -12,7 +12,7 @@ class AccesoClienteTest extends PortalTestCase
     /** @return array<string, string> */
     private function registrationData(): array
     {
-        return ['usuario' => 'Ana.Prueba', 'nombre' => 'Ana', 'apellidos' => 'Prueba', 'correo' => 'ana@example.test',
+        return ['acepta_privacidad' => '1', 'privacidad_version' => app(\App\Services\PrivacidadService::class)->version(), 'privacidad_huella' => app(\App\Services\PrivacidadService::class)->huella(), 'usuario' => 'Ana.Prueba', 'nombre' => 'Ana', 'apellidos' => 'Prueba', 'correo' => 'ana@example.test',
             'password' => 'ClienteSeguro123', 'password_confirmation' => 'ClienteSeguro123'];
     }
 

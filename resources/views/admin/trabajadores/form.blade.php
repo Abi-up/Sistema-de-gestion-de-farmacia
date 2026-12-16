@@ -34,7 +34,7 @@
             </select>
             @if ($isSelf)<input type="hidden" name="estado" value="{{ $trabajador->estado }}"><p class="mt-3 text-sm">No puedes desactivar tu cuenta ni cambiar sus roles. La cuenta demo principal también está protegida.</p>@endif
         </div>
-        <div class="flex flex-wrap items-center gap-5"><button class="rounded-lg bg-[#1f7a8c] text-white font-semibold px-5 py-3">Guardar trabajador</button><a class="underline" href="{{ route('admin.trabajadores.index') }}">Cancelar</a></div>
+        @if(! $trabajador->exists)<x-privacidad-aceptacion :entrega="true" />@endif <div class="flex flex-wrap items-center gap-5"><button class="rounded-lg bg-[#1f7a8c] text-white font-semibold px-5 py-3">Guardar trabajador</button><a class="underline" href="{{ route('admin.trabajadores.index') }}">Cancelar</a></div>
     </form>
 </section>
 @endsection

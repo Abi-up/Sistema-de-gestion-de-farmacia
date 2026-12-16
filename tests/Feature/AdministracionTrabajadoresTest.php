@@ -26,7 +26,7 @@ class AdministracionTrabajadoresTest extends PortalTestCase
     public function test_administrator_can_create_a_worker_and_assign_a_role(): void
     {
         $this->actingAs($this->worker('Administrador'))->post(route('admin.trabajadores.store'), [
-            'nombre' => 'Nuevo', 'apellidos' => 'Trabajador', 'correo' => 'nuevo@example.test', 'usuario' => 'nuevo',
+            'aviso_entregado' => '1', 'privacidad_version' => app(\App\Services\PrivacidadService::class)->version(), 'privacidad_huella' => app(\App\Services\PrivacidadService::class)->huella(), 'nombre' => 'Nuevo', 'apellidos' => 'Trabajador', 'correo' => 'nuevo@example.test', 'usuario' => 'nuevo',
             'estado' => 'ACTIVO', 'roles' => [Rol::where('nombre', 'Cajero')->firstOrFail()->id],
             'password' => 'TrabajadorSeguro123', 'password_confirmation' => 'TrabajadorSeguro123',
         ])->assertRedirect(route('admin.trabajadores.index'));

@@ -18,6 +18,11 @@ class TrabajadorService
             $actor->refresh();
             abort_unless($actor->hasRole('Administrador') && $actor->hasPermission('trabajadores.gestionar'), 403);
             $target = $worker ? User::whereKey($worker->id)->lockForUpdate()->firstOrFail() : new User;
+            if (! $target->exists) {
+                $privacidad = app(PrivacidadService::class);
+                validator($data, $privacidad->reglas('aviso_entregado'), $privacidad->mensajes())->validate();
+                $target->forceFill(['privacidad_pendiente' => true]);
+            }
             abort_if($target->exists && $target->tipo_cuenta !== User::TRABAJADOR, 404);
             $roleIds = array_map('intval', $data['roles']);
             $roles = Rol::whereIn('id', $roleIds)->where('activo', true)->whereIn('nombre', array_keys(config('rbac.roles')))->get();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\PrivacidadService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -26,7 +27,7 @@ class GuardarTrabajadorRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return config('auth.validation_messages');
+        return [...config('auth.validation_messages'), ...app(PrivacidadService::class)->mensajes()];
     }
 
     /** @return array<string, mixed> */
@@ -35,6 +36,7 @@ class GuardarTrabajadorRequest extends FormRequest
         $worker = $this->route('trabajador');
 
         return [
+            ...($worker ? [] : app(PrivacidadService::class)->reglas('aviso_entregado')),
             'nombre' => ['required', 'string', 'max:100'],
             'apellidos' => ['required', 'string', 'max:100'],
             'correo' => ['required', 'email', 'max:150', Rule::unique('usuarios', 'correo')->ignore($worker?->id)],
@@ -45,7 +47,7 @@ class GuardarTrabajadorRequest extends FormRequest
             'roles' => ['required', 'array', 'min:1', 'max:1'],
             'roles.*' => ['required', 'integer', 'distinct', Rule::exists('roles', 'id')->where('activo', true)->whereIn('nombre', array_keys(config('rbac.roles')))],
             'tipo_cuenta' => ['prohibited'], 'permisos' => ['prohibited'],
-            'contrasena_hash' => ['prohibited'], 'session_version' => ['prohibited'],
+            'contrasena_hash' => ['prohibited'], 'session_version' => ['prohibited'], 'privacidad_pendiente' => ['prohibited'],
         ];
     }
 }

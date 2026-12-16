@@ -6,6 +6,7 @@ use App\Http\Requests\IniciarSesionRequest;
 use App\Http\Requests\RegistrarClienteRequest;
 use App\Models\User;
 use App\Services\BitacoraService;
+use App\Services\PrivacidadService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ class AccesoController extends Controller
         $request->session()->put('auth_session_version', $request->user()->session_version);
         app(BitacoraService::class)->registrar($request->user(), 'SEGURIDAD', 'LOGIN', 'Inicio de sesión en el portal '.$portal);
 
-        return redirect()->route($portal === User::CLIENTE ? 'clientes.inicio' : 'dashboard');
+        return redirect()->route($request->user()->privacidad_pendiente ? 'privacidad.aceptar' : ($portal === User::CLIENTE ? 'clientes.inicio' : 'dashboard'));
     }
 
     public function registration(): View
@@ -71,6 +72,7 @@ class AccesoController extends Controller
                 'tipo_cuenta' => User::CLIENTE,
                 'estado' => 'ACTIVO',
             ])->save();
+            app(PrivacidadService::class)->aceptar($user, $request->string('privacidad_version')->toString(), $request->string('privacidad_huella')->toString());
 
             return $user->refresh();
         });
