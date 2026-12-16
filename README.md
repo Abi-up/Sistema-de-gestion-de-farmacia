@@ -7,6 +7,10 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Documentación técnica de Vitalis PharmaSys
+
+El módulo de avisos y aceptación, el endpoint JSON de versión, su integración con `fetch()` y los datos legales pendientes de publicación se describen en [docs/PRIVACIDAD.md](docs/PRIVACIDAD.md).
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
