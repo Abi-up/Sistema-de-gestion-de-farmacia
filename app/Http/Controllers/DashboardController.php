@@ -6,6 +6,7 @@ use App\Models\Apartado;
 use App\Models\Bitacora;
 use App\Models\CajaTurno;
 use App\Models\Compra;
+use App\Models\Devolucion;
 use App\Models\Lote;
 use App\Models\Medicamento;
 use App\Models\User;
@@ -26,6 +27,7 @@ class DashboardController extends Controller implements HasMiddleware
         $actor = $request->user();
         $indicadores = [];
         $actividad = collect();
+        $devoluciones = collect();
         $modo = 'personal';
         if ($actor->hasPermission('reportes.generales')) {
             $modo = 'administrativo';
@@ -53,8 +55,14 @@ class DashboardController extends Controller implements HasMiddleware
                 'Mi caja' => $turno ? 'Abierta' : 'Cerrada',
                 'Saldo de mi caja' => $turno ? '$ '.number_format($turno->saldoCentavos() / 100, 2) : 'Sin turno abierto',
                 'Apartados listos para entregar' => Apartado::where('estado', 'LISTO_PARA_RECOGER')->count()];
+            if ($actor->hasPermission('devoluciones.consultar')) {
+                $consultaDevoluciones = Devolucion::whereHas('venta', fn ($query) => $query->accesiblesPor($actor));
+                $indicadores['Mis devoluciones registradas'] = (clone $consultaDevoluciones)->count();
+                $devoluciones = $consultaDevoluciones->with(['venta:id,folio', 'detalles.ventaLote.detalleVenta.medicamento:id,nombre'])
+                    ->latest('fecha_hora')->latest('id')->limit(5)->get();
+            }
         }
 
-        return view('dashboard', compact('modo', 'indicadores', 'actividad'));
+        return view('dashboard', compact('modo', 'indicadores', 'actividad', 'devoluciones'));
     }
 }
