@@ -16,7 +16,7 @@ class SeparacionPortalesTest extends MedicamentoTestCase
 {
     public function test_launchers_and_dashboards_follow_effective_permissions_without_a_sidebar(): void
     {
-        foreach (['Administrador' => [8, 'Panel administrativo'], 'Encargado de inventario' => [12, 'Panel almacén'], 'Cajero' => [9, 'Panel comercial']] as $role => [$count, $heading]) {
+        foreach (['Administrador' => [9, 'Panel administrativo'], 'Encargado de inventario' => [12, 'Panel almacén'], 'Cajero' => [9, 'Panel comercial']] as $role => [$count, $heading]) {
             $response = $this->actingAs($this->worker($role))->get('/dashboard')->assertOk()->assertSee($heading)
                 ->assertSee('app-launcher-btn')->assertDontSee('<aside', false)->assertDontSee('Módulos de la farmacia');
             $this->assertSame($count, substr_count($response->getContent(), 'data-application='));

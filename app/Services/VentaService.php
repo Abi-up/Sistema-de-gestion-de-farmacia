@@ -7,6 +7,7 @@ use App\Exceptions\VentaException;
 use App\Models\DetalleVenta;
 use App\Models\Lote;
 use App\Models\Medicamento;
+use App\Models\Promocion;
 use App\Models\User;
 use App\Models\Venta;
 use App\Models\VentaLote;
@@ -136,6 +137,28 @@ class VentaService
                     throw new VentaException('El importe de una partida supera el límite permitido.');
                 }
                 $descuentoLineaEfectivo = min($descuentoLinea, $subtotalLineaBruto);
+                $promocion = null;
+                $descuentoPromocion = 0.0;
+                $candidatas = Promocion::vigentes()->whereIn('tipo_beneficio', ['PORCENTAJE', 'IMPORTE'])->where('valor_beneficio', '>', 0)
+                    ->where('cantidad_minima', '<=', $cantidadSolicitada)
+                    ->whereHas('medicamentos', fn ($query) => $query->where('medicamentos.id', $medicamento->id))
+                    ->orderBy('id')->lockForUpdate()->get();
+                foreach ($candidatas as $candidata) {
+                    $beneficio = $candidata->tipo_beneficio === 'PORCENTAJE'
+                        ? round($subtotalLineaBruto * (float) $candidata->valor_beneficio / 100, 2)
+                        : round($cantidadSolicitada * (float) $candidata->valor_beneficio, 2);
+                    $beneficio = min($subtotalLineaBruto, max(0, $beneficio));
+                    if ($beneficio > $descuentoPromocion) {
+                        $promocion = $candidata;
+                        $descuentoPromocion = $beneficio;
+                    }
+                }
+                if ($promocion) {
+                    if ($descuentoGlobal > 0 || $descuentoLinea > 0) {
+                        throw new VentaException('Una promoción activa no se acumula con descuentos manuales. Retira el descuento adicional para continuar.');
+                    }
+                    $descuentoLineaEfectivo = $descuentoPromocion;
+                }
                 $subtotalLineaNeto = round($subtotalLineaBruto - $descuentoLineaEfectivo, 2);
 
                 $subtotalBrutoAcumulado += $subtotalLineaBruto;
@@ -149,6 +172,13 @@ class VentaService
                     'precio_unitario' => $precioUnitario,
                     'descuento' => $descuentoLineaEfectivo,
                     'subtotal' => $subtotalLineaNeto,
+                    'promocion_id' => $promocion?->id,
+                    'promocion_aplicada' => $promocion ? [
+                        'titulo' => $promocion->titulo, 'tipo' => $promocion->tipo_beneficio,
+                        'valor' => $promocion->valor_beneficio, 'cantidad_minima' => $promocion->cantidad_minima,
+                        'descuento' => $descuentoPromocion, 'desde' => $promocion->desde->toDateString(),
+                        'hasta' => $promocion->hasta->toDateString(),
+                    ] : null,
                 ]);
 
                 // 3. Dispensación por lotes (FEFO)

@@ -26,7 +26,7 @@ class PortalClienteController extends Controller implements HasMiddleware
 
     public function promociones(): View
     {
-        return view('catalogo-publico.promociones', ['promociones' => Promocion::vigentes()->orderByDesc('desde')->paginate(12)]);
+        return view('catalogo-publico.promociones', ['promociones' => Promocion::vigentes()->with('medicamentos:id,nombre,activo')->orderByDesc('desde')->paginate(12)]);
     }
 
     public function historial(Request $request): View

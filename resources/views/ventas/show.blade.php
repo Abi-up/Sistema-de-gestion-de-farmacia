@@ -10,7 +10,7 @@
     <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr>
 @foreach (['Medicamento', 'Cantidad', 'Precio', 'Descuento', 'Subtotal', 'Lotes entregados'] as $title)<th scope="col" class="p-3">{{ $title }}</th>
 @endforeach</tr></thead><tbody>
-@foreach ($venta->detalles as $detalle)<tr class="border-t border-[#e8eff5] dark:border-[#1a3549]"><td class="p-3">{{ $detalle->medicamento?->nombre }}</td><td class="p-3">{{ $detalle->cantidad }}</td><td class="p-3">$ {{ number_format((float) $detalle->precio_unitario, 2) }}</td><td class="p-3">$ {{ number_format((float) $detalle->descuento, 2) }}</td><td class="p-3">$ {{ number_format((float) $detalle->subtotal, 2) }}</td><td class="p-3">
+@foreach ($venta->detalles as $detalle)<tr class="border-t border-[#e8eff5] dark:border-[#1a3549]"><td class="p-3">{{ $detalle->medicamento?->nombre }}@if($detalle->promocion_aplicada)<span class="block text-xs">Promoción: {{ $detalle->promocion_aplicada['titulo'] }} · Ahorro ${{ number_format((float) $detalle->promocion_aplicada['descuento'], 2) }}</span>@endif</td><td class="p-3">{{ $detalle->cantidad }}</td><td class="p-3">$ {{ number_format((float) $detalle->precio_unitario, 2) }}</td><td class="p-3">$ {{ number_format((float) $detalle->descuento, 2) }}</td><td class="p-3">$ {{ number_format((float) $detalle->subtotal, 2) }}</td><td class="p-3">
 @foreach ($detalle->ventasLotes as $vinculo)<span class="block">{{ $vinculo->lote?->numero_lote }} · {{ $vinculo->cantidad }} u. · Cad. {{ $vinculo->lote?->fecha_caducidad?->format('d/m/Y') }}</span>
 @endforeach</td></tr>
 @endforeach</tbody></table></div>

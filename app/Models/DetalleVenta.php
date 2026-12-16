@@ -30,6 +30,8 @@ class DetalleVenta extends Model
         'precio_unitario',
         'descuento',
         'subtotal',
+        'promocion_id',
+        'promocion_aplicada',
     ];
 
     /**
@@ -44,6 +46,7 @@ class DetalleVenta extends Model
             'precio_unitario' => 'decimal:2',
             'descuento' => 'decimal:2',
             'subtotal' => 'decimal:2',
+            'promocion_aplicada' => 'array',
         ];
     }
 

@@ -2,6 +2,7 @@
 
 return [
     ['Dashboard', 'dashboard.consultar', 'dashboard', 'panel'],
+    ['Promociones', 'promociones.gestionar', 'admin.promociones.index', 'catalogo'],
     ['Configuración', 'configuracion.consultar', 'admin.configuracion', 'ajustes'],
     ['Bitácora', 'bitacora.consultar', 'gestion.bitacora.index', 'seguridad'],
     ['Reportes', 'reportes.consultar', 'gestion.reportes.index', 'reporte'],

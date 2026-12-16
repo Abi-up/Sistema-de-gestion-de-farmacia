@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Configuracion;
+use App\Models\Medicamento;
 use App\Models\Promocion;
 use App\Models\User;
 use App\Services\BitacoraService;
@@ -87,15 +88,27 @@ class AdministracionController extends Controller implements HasMiddleware
 
     public function promociones(): View
     {
-        return view('admin.promociones', ['promociones' => Promocion::orderByDesc('id')->paginate(20)]);
+        return view('admin.promociones', ['promociones' => Promocion::with('medicamentos')->orderByDesc('id')->paginate(20),
+            'medicamentos' => Medicamento::where('activo', true)->orderBy('nombre')->get(['id', 'nombre'])]);
     }
 
     public function guardarPromocion(Request $request): RedirectResponse
     {
         $data = $request->validate(['id' => ['nullable', 'integer', 'exists:promociones,id'], 'titulo' => ['required', 'string', 'max:150'],
-            'descripcion' => ['required', 'string', 'max:2000'], 'desde' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'], 'hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:desde', 'after_or_equal:today'], 'activo' => ['required', 'boolean']]);
+            'descripcion' => ['required', 'string', 'max:2000'], 'desde' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'], 'hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:desde', 'after_or_equal:today'], 'activo' => ['required', 'boolean'],
+            'tipo_beneficio' => ['nullable', 'in:PORCENTAJE,IMPORTE'],
+            'valor_beneficio' => ['required_with:tipo_beneficio', 'nullable', 'numeric', 'min:0.01', $request->input('tipo_beneficio') === 'PORCENTAJE' ? 'max:100' : 'max:999999.99'],
+            'cantidad_minima' => ['required_with:tipo_beneficio', 'nullable', 'integer', 'between:1,1000000'],
+            'medicamento_ids' => ['required_with:tipo_beneficio', 'array', 'max:1000'],
+            'medicamento_ids.*' => ['integer', 'distinct', 'exists:medicamentos,id']]);
         DB::transaction(function () use ($request, $data): void {
-            $promo = Promocion::updateOrCreate(['id' => $data['id'] ?? null], collect($data)->except('id')->all());
+            $promo = Promocion::updateOrCreate(['id' => $data['id'] ?? null], [
+                ...collect($data)->except(['id', 'medicamento_ids'])->all(),
+                'tipo_beneficio' => $data['tipo_beneficio'] ?? null,
+                'valor_beneficio' => empty($data['tipo_beneficio']) ? null : $data['valor_beneficio'],
+                'cantidad_minima' => $data['cantidad_minima'] ?? 1,
+            ]);
+            $promo->medicamentos()->sync($data['medicamento_ids'] ?? []);
             app(BitacoraService::class)->registrar($request->user(), 'PROMOCIONES', 'GUARDAR', 'Publicación de promoción actualizada', ['promocion_id' => $promo->id]);
         });
 
