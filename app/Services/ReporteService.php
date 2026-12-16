@@ -129,12 +129,14 @@ class ReporteService
     public function reporteMovimientosInventario(
         string $fechaInicio,
         string $fechaFin,
-        ?string $tipoMovimiento = null
+        ?string $tipoMovimiento = null,
+        ?int $usuarioId = null
     ): array {
         $desde = Carbon::parse($fechaInicio)->startOfDay();
         $hasta = Carbon::parse($fechaFin)->endOfDay();
 
         $query = MovimientoInventario::with(['lote.medicamento', 'usuario'])
+            ->when($usuarioId !== null, fn ($q) => $q->where('usuario_id', $usuarioId))
             ->whereBetween('fecha_hora', [$desde, $hasta])
             ->when($tipoMovimiento !== null, fn ($q) => $q->where('tipo_movimiento', $tipoMovimiento))
             ->orderBy('fecha_hora', 'desc');
@@ -227,7 +229,8 @@ class ReporteService
     public function reporteProductosMasVendidos(
         string $fechaInicio,
         string $fechaFin,
-        int $limite = 10
+        int $limite = 10,
+        ?int $usuarioId = null
     ): array {
         $desde = Carbon::parse($fechaInicio)->startOfDay();
         $hasta = Carbon::parse($fechaFin)->endOfDay();
@@ -236,6 +239,7 @@ class ReporteService
             ->join('ventas', 'detalles_venta.venta_id', '=', 'ventas.id')
             ->join('medicamentos', 'detalles_venta.medicamento_id', '=', 'medicamentos.id')
             ->whereBetween('ventas.fecha_hora', [$desde, $hasta])
+            ->when($usuarioId !== null, fn ($q) => $q->where('ventas.usuario_id', $usuarioId))
             ->where('ventas.estado', '!=', 'CANCELADA')
             ->select(
                 'medicamentos.id as medicamento_id',
@@ -268,7 +272,7 @@ class ReporteService
      *     partidas_pendientes: array<int, mixed>
      * }>
      */
-    public function reporteComprasYRecepcionesPendientes(): array
+    public function reporteComprasYRecepcionesPendientes(?int $usuarioId = null): array
     {
         $compras = Compra::with([
             'proveedor',
@@ -279,6 +283,7 @@ class ReporteService
             ),
         ])
             ->whereIn('estado', ['PENDIENTE', 'PARCIAL'])
+            ->when($usuarioId !== null, fn ($q) => $q->where('usuario_id', $usuarioId))
             ->orderBy('fecha', 'asc')
             ->get();
 
@@ -324,21 +329,22 @@ class ReporteService
      *     devoluciones: array<int, mixed>
      * }
      */
-    public function reporteDevoluciones(string $fechaInicio, string $fechaFin): array
+    public function reporteDevoluciones(string $fechaInicio, string $fechaFin, ?int $usuarioId = null): array
     {
         $desde = Carbon::parse($fechaInicio)->startOfDay();
         $hasta = Carbon::parse($fechaFin)->endOfDay();
 
         $devoluciones = Devolucion::with(['detalles.ventaLote.lote.medicamento', 'usuario', 'venta'])
+            ->when($usuarioId !== null, fn ($q) => $q->where('usuario_id', $usuarioId))
             ->whereBetween('fecha_hora', [$desde, $hasta])
             ->orderBy('fecha_hora', 'desc')
             ->get();
 
-        $unidadesReingresadas = (int) DetalleDevolucion::whereHas('devolucion', fn ($q) => $q->whereBetween('fecha_hora', [$desde, $hasta])->whereIn('estado', ['APROBADA', 'PROCESADA']))
+        $unidadesReingresadas = (int) DetalleDevolucion::whereHas('devolucion', fn ($q) => $q->whereBetween('fecha_hora', [$desde, $hasta])->when($usuarioId !== null, fn ($q) => $q->where('usuario_id', $usuarioId))->whereIn('estado', ['APROBADA', 'PROCESADA']))
             ->where('destino_producto', 'REINGRESADO_INVENTARIO')
             ->sum('cantidad');
 
-        $unidadesMerma = (int) DetalleDevolucion::whereHas('devolucion', fn ($q) => $q->whereBetween('fecha_hora', [$desde, $hasta])->whereIn('estado', ['APROBADA', 'PROCESADA']))
+        $unidadesMerma = (int) DetalleDevolucion::whereHas('devolucion', fn ($q) => $q->whereBetween('fecha_hora', [$desde, $hasta])->when($usuarioId !== null, fn ($q) => $q->where('usuario_id', $usuarioId))->whereIn('estado', ['APROBADA', 'PROCESADA']))
             ->where('destino_producto', 'MERMA_DESTRUIDO')
             ->sum('cantidad');
 
