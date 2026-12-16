@@ -9,7 +9,7 @@
 @permission('ventas.registrar')<a class="px-5 py-3 rounded-lg bg-[#1f7a8c] text-white font-semibold" href="{{ route('gestion.ventas.create') }}">Nueva venta</a>
 @endpermission
     </div>
-    <form method="GET" class="flex flex-wrap items-end gap-4">
+    @permission('apartados.entregar')<a class="underline" href="{{ route('gestion.apartados.index', ['estado' => 'LISTO_PARA_RECOGER']) }}">Cobrar un apartado listo para recoger →</a>@endpermission<form method="GET" class="flex flex-wrap items-end gap-4">
         <x-form-field name="folio" label="Folio" :value="request('folio', '')" maxlength="100" />
         <x-form-field name="fecha" label="Fecha" type="date" :value="request('fecha', '')" />
         <div><label for="estado" class="block text-sm font-semibold mb-2">Estado</label><select id="estado" name="estado" class="min-h-11 rounded-lg p-3 bg-white dark:bg-[#132838] border border-[#bfdbf7]"><option value="">Todos</option>

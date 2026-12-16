@@ -31,15 +31,17 @@ class EntregarApartadoRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'lotes' => ['required', 'array', 'min:1', 'max:100'],
+            'lotes.*' => ['required', 'integer', 'exists:lotes,id'],
             'receta_ids' => ['nullable', 'array'],
             'receta_ids.*' => ['integer', 'exists:recetas,id'],
             'descuento_global' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'tasa_impuesto' => ['nullable', 'numeric', 'min:0', 'max:1'],
             'porcentaje_impuesto' => ['nullable', 'numeric', 'between:0,100'],
-            'nueva_receta_folio' => ['nullable', 'string', 'max:50'],
-            'nueva_receta_medico' => ['required_with:nueva_receta_folio', 'nullable', 'string', 'max:150'],
-            'nueva_receta_cedula' => ['required_with:nueva_receta_folio', 'nullable', 'string', 'max:50'],
-            'nueva_receta_fecha' => ['required_with:nueva_receta_folio', 'nullable', 'date', 'before_or_equal:today'],
+            'nueva_receta_folio' => ['prohibited'],
+            'nueva_receta_medico' => ['prohibited'],
+            'nueva_receta_cedula' => ['prohibited'],
+            'nueva_receta_fecha' => ['prohibited'],
         ];
     }
 }

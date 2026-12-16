@@ -564,7 +564,8 @@ class ApartadoService
         User|int $trabajador,
         array $recetaIds = [],
         float $descuentoGlobal = 0.0,
-        float $tasaImpuesto = 0.0
+        float $tasaImpuesto = 0.0,
+        array $lotesSeleccionados = []
     ): Apartado {
         $apartadoId = $apartado instanceof Apartado ? $apartado->id : $apartado;
         $trabajadorModel = $trabajador instanceof User ? $trabajador : User::findOrFail($trabajador);
@@ -583,7 +584,8 @@ class ApartadoService
                 $trabajadorModel,
                 $recetaIds,
                 $descuentoGlobal,
-                $tasaImpuesto
+                $tasaImpuesto,
+                $lotesSeleccionados
             ): Apartado {
                 /** @var Apartado $apartadoBloqueado */
                 $apartadoBloqueado = Apartado::with(['detalles.medicamento', 'cliente'])
@@ -626,6 +628,9 @@ class ApartadoService
 
                 $itemsVenta = [];
                 foreach ($apartadoBloqueado->detalles as $detalle) {
+                    if (empty($lotesSeleccionados[$detalle->medicamento_id])) {
+                        throw new ApartadoException('Selecciona el lote de cada medicamento antes de cobrar el apartado.');
+                    }
                     /** @var Medicamento|null $med */
                     $med = $medicamentos->get($detalle->medicamento_id);
                     if (! $med || ! $med->activo) {
@@ -642,6 +647,7 @@ class ApartadoService
                     }
 
                     $itemsVenta[] = [
+                        'lote_id' => (int) $lotesSeleccionados[$detalle->medicamento_id],
                         'medicamento_id' => $detalle->medicamento_id,
                         'cantidad' => (int) $detalle->cantidad,
                         'precio_unitario' => $precioUnitario,

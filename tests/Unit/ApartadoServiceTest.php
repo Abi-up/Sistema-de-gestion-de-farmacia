@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Exceptions\ApartadoException;
 use App\Exceptions\RecetaException;
-use App\Exceptions\StockInsuficienteException;
+use App\Exceptions\VentaException;
 use App\Models\Apartado;
 use App\Models\Categoria;
 use App\Models\Laboratorio;
@@ -163,7 +163,7 @@ class ApartadoServiceTest extends TestCase
         $this->assertSame(0, $segundo['vencidos']);
     }
 
-    public function test_entrega_aplica_fefo_valida_receta_y_revierte_si_falla_venta(): void
+    public function test_entrega_respeta_lote_seleccionado_valida_receta_y_revierte_si_falla_venta(): void
     {
         $loteProximo = $this->crearLote($this->medReceta, [
             'numero_lote' => 'LOT-RX-1',
@@ -186,7 +186,7 @@ class ApartadoServiceTest extends TestCase
 
         // 1. Intentar entregar sin receta debe fallar y mantener el apartado LISTO_PARA_RECOGER
         try {
-            $this->apartadoService->entregarApartado($apartado, $this->cajero, []);
+            $this->apartadoService->entregarApartado($apartado, $this->cajero, [], 0, 0, [$this->medReceta->id => $loteLejano->id]);
             $this->fail('Se esperaba RecetaException al entregar medicamento con receta sin prescripción');
         } catch (RecetaException) {
         }
@@ -195,7 +195,7 @@ class ApartadoServiceTest extends TestCase
         $this->assertNull($apartado->fresh()->venta_id);
         $this->assertSame(3, $loteProximo->fresh()->cantidad_disponible);
 
-        // 2. Registrar receta válida y entregar -> aplica FEFO (3 de LOT-RX-1 + 1 de LOT-RX-2)
+        // 2. Registrar receta válida y consumir únicamente el lote elegido por el cajero.
         $receta = $this->recetaService->registrarReceta([
             'folio' => 'REC-AP-001',
             'nombre_medico' => 'Dr. Morales',
@@ -211,12 +211,12 @@ class ApartadoServiceTest extends TestCase
             ],
         ]);
 
-        $entregado = $this->apartadoService->entregarApartado($apartado, $this->cajero, [$receta->id]);
+        $entregado = $this->apartadoService->entregarApartado($apartado, $this->cajero, [$receta->id], 0, 0, [$this->medReceta->id => $loteLejano->id]);
         $this->assertSame(Apartado::ESTADO_ENTREGADO, $entregado->estado);
         $this->assertNotNull($entregado->venta_id);
-        $this->assertSame(0, $loteProximo->fresh()->cantidad_disponible);
-        $this->assertSame('AGOTADO', $loteProximo->fresh()->estado);
-        $this->assertSame(4, $loteLejano->fresh()->cantidad_disponible);
+        $this->assertSame(3, $loteProximo->fresh()->cantidad_disponible);
+        $this->assertSame('DISPONIBLE', $loteProximo->fresh()->estado);
+        $this->assertSame(1, $loteLejano->fresh()->cantidad_disponible);
         // Al entregarse, el apartado ya no permanece comprometido
         $this->assertSame(0, $this->disponibilidadService->obtenerUnidadesComprometidas($this->medReceta));
         $this->assertSame(4, $this->disponibilidadService->obtenerDisponibleParaApartar($this->medReceta));
@@ -241,9 +241,9 @@ class ApartadoServiceTest extends TestCase
         $lote->update(['estado' => 'CUARENTENA']);
 
         try {
-            $this->apartadoService->entregarApartado($apartado, $this->cajero);
-            $this->fail('Se esperaba StockInsuficienteException');
-        } catch (StockInsuficienteException) {
+            $this->apartadoService->entregarApartado($apartado, $this->cajero, [], 0, 0, [$this->medLibre->id => $lote->id]);
+            $this->fail('Se esperaba VentaException por lote no apto');
+        } catch (VentaException) {
         }
 
         $this->assertSame(Apartado::ESTADO_LISTO_PARA_RECOGER, $apartado->fresh()->estado);

@@ -65,7 +65,7 @@ class CajaVentasTest extends MedicamentoTestCase
         $this->assertDatabaseCount('ventas', 0);
         $service->iniciarPreparacion($reservation, $inventory);
         $service->marcarListoParaRecoger($reservation, $inventory);
-        $this->post('/gestion/apartados/'.$reservation->id.'/entregar')->assertRedirect();
+        $this->post('/gestion/apartados/'.$reservation->id.'/entregar', ['lotes' => [$med->id => $lot->id]])->assertRedirect();
         $this->assertSame(Apartado::ESTADO_ENTREGADO, $reservation->fresh()->estado);
         $this->assertSame(3, $lot->fresh()->cantidad_disponible);
         $this->assertSame(Apartado::ESTADO_PENDIENTE, $other->fresh()->estado);
@@ -105,7 +105,7 @@ class CajaVentasTest extends MedicamentoTestCase
         $this->get('/gestion/recetas/create')->assertOk()->assertSee('Dosis indicada');
         $items = [['medicamento_id' => $med->id, 'lote_id' => \App\Models\Lote::where('medicamento_id', $med->id)->orderByDesc('cantidad_disponible')->value('id'), 'cantidad' => 1]];
         $this->postJson('/api/ventas', ['items' => $items])->assertUnprocessable();
-        $recipe = $this->postJson('/api/recetas', ['folio' => 'RX-CAJA-1', 'nombre_medico' => 'Médico de prueba',
+        $recipe = $this->postJson('/api/recetas', ['paciente' => 'Paciente de prueba', 'folio' => 'RX-CAJA-1', 'nombre_medico' => 'Médico de prueba',
             'cedula_profesional' => 'PRUEBA-1', 'fecha_emision' => today()->toDateString(),
             'detalles' => [['medicamento_id' => $med->id, 'cantidad_prescrita' => 1,
                 'dosis' => '1 tableta', 'frecuencia' => 'Cada 12 horas', 'duracion' => '1 día']],

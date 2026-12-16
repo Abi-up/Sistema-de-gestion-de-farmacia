@@ -119,7 +119,7 @@ class AtencionApartadosServiceTest extends TestCase
         $this->assertSame(6, $this->disponibilidadService->obtenerDisponibleParaApartar($this->medicamento));
 
         // 4. Entregar y generar venta real (descuenta stock físico y libera compromiso)
-        $entregado = $this->apartadoService->entregarApartado($listo, $this->cajero);
+        $entregado = $this->apartadoService->entregarApartado($listo, $this->cajero, [], 0, 0, [$this->medicamento->id => $this->lote->id]);
         $this->assertSame(Apartado::ESTADO_ENTREGADO, $entregado->estado);
         $this->assertNotNull($entregado->venta_id);
         $this->assertSame(6, $this->lote->fresh()->cantidad_disponible);

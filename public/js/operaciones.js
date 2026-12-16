@@ -22,7 +22,9 @@ document.querySelectorAll('[data-operation-rows]').forEach((group) => {
         if (remove) {
             const rows = group.querySelector('[data-rows]');
             if (rows.children.length === 1) {
-                group.querySelector('[data-row-status]').textContent = 'La operación necesita al menos un medicamento.';
+                const select = rows.querySelector('select');
+                select.value = ''; select.dispatchEvent(new Event('change', {bubbles: true}));
+                group.querySelector('[data-row-status]').textContent = 'Carrito vacío. Agrega un medicamento antes de confirmar.';
                 return;
             }
             remove.closest('[data-operation-row]').remove();

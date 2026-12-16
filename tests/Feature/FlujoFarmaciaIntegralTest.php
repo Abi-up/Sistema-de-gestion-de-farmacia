@@ -42,7 +42,7 @@ class FlujoFarmaciaIntegralTest extends MedicamentoTestCase
         $this->assertSame(10, $lot->fresh()->cantidad_disponible);
         $this->actingAs($inventory)->post('/gestion/apartados/'.$reservation->id.'/preparar')->assertRedirect();
         $this->post('/gestion/apartados/'.$reservation->id.'/listo')->assertRedirect();
-        $this->actingAs($cashier)->post('/gestion/apartados/'.$reservation->id.'/entregar')->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($cashier)->post('/gestion/apartados/'.$reservation->id.'/entregar', ['lotes' => [$med->id => $lot->id]])->assertRedirect()->assertSessionHasNoErrors();
         $sale = Venta::findOrFail($reservation->fresh()->venta_id);
         $this->assertSame('150.00', $sale->total);
         $this->assertSame(7, $lot->fresh()->cantidad_disponible);

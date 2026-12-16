@@ -10,6 +10,7 @@ use App\Http\Requests\CancelarApartadoRequest;
 use App\Http\Requests\EntregarApartadoRequest;
 use App\Http\Requests\PrepararApartadoRequest;
 use App\Models\Apartado;
+use App\Models\Lote;
 use App\Models\Receta;
 use App\Services\ApartadoService;
 use App\Services\DisponibilidadApartadoService;
@@ -173,11 +174,16 @@ class ApartadoAdminController extends Controller implements HasMiddleware
 
         $recetasVigentes = Receta::with('detalles')
             ->where('fecha_emision', '>=', today()->subDays(RecetaService::DIAS_VIGENCIA_DEFECTO)->toDateString())
+            ->whereDate('fecha_emision', '<=', today())
             ->orderByDesc('id')
             ->limit(30)
             ->get();
 
         return view('apartados.show', [
+            'lotesVenta' => $request->user()->hasPermission('ventas.registrar') ? Lote::whereIn('medicamento_id', $apartado->detalles->pluck('medicamento_id'))
+                ->whereIn('estado', ['DISPONIBLE', 'POR_CADUCAR'])->whereDate('fecha_caducidad', '>', today())
+                ->where('cantidad_disponible', '>', 0)->orderBy('fecha_caducidad')->orderBy('id')
+                ->get(['id', 'medicamento_id', 'numero_lote', 'fecha_caducidad', 'cantidad_disponible']) : collect(),
             'apartado' => $apartado,
             'lotesFefoPorMed' => $lotesFefoPorMed,
             'recetasVigentes' => $recetasVigentes,
@@ -286,38 +292,13 @@ class ApartadoAdminController extends Controller implements HasMiddleware
             $apartadoEntregado = DB::transaction(function () use ($request, $id): Apartado {
                 $recetaIds = array_map('intval', (array) $request->input('receta_ids', []));
 
-                if ($request->filled('nueva_receta_folio')) {
-                    $apartado = Apartado::with('detalles')->findOrFail($id);
-                    $detallesRx = $apartado->detalles
-                        ->where('requiere_receta', true)
-                        ->map(fn ($d): array => [
-                            'medicamento_id' => $d->medicamento_id,
-                            'dosis' => 'Según prescripción médica',
-                            'frecuencia' => 'Según prescripción médica',
-                            'duracion' => 'Tratamiento indicado',
-                            'cantidad_prescrita' => $d->cantidad,
-                        ])
-                        ->values()
-                        ->all();
-
-                    if ($detallesRx !== []) {
-                        $nuevaReceta = $this->recetaService->registrarReceta([
-                            'folio' => (string) $request->input('nueva_receta_folio'),
-                            'nombre_medico' => (string) $request->input('nueva_receta_medico'),
-                            'cedula_profesional' => (string) $request->input('nueva_receta_cedula'),
-                            'fecha_emision' => (string) $request->input('nueva_receta_fecha'),
-                        ], $detallesRx);
-
-                        $recetaIds[] = $nuevaReceta->id;
-                    }
-                }
-
                 return $this->apartadoService->entregarApartado(
                     $id,
                     $request->user(),
                     array_values(array_unique($recetaIds)),
                     (float) $request->input('descuento_global', 0.0),
-                    (float) $request->input('tasa_impuesto', 0.0)
+                    (float) $request->input('tasa_impuesto', 0.0),
+                    $request->input('lotes', [])
                 );
             });
 

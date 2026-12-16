@@ -156,28 +156,31 @@
                     <p class="text-xs text-[#526e7d] dark:text-[#a1b8c7]">Se descontará inventario aplicando FEFO y validando receta antes de marcar como ENTREGADO.</p>
                     <form method="POST" action="{{ route('gestion.apartados.entregar', $apartado->id) }}" class="space-y-4">
                         @csrf
-                        @if ($apartado->requiereReceta())
+                        @foreach($apartado->detalles as $detalle)
+                            <label class="block text-sm font-semibold">Lote de {{ $detalle->medicamento->nombre }} · {{ $detalle->cantidad }} unidades
+                                <select required name="lotes[{{ $detalle->medicamento_id }}]" class="w-full min-h-11 p-3 mt-2 border rounded-lg bg-white dark:bg-[#132838]">
+                                    <option value="">Selecciona un lote (orden FEFO)</option>
+                                    @foreach($lotesVenta->where('medicamento_id', $detalle->medicamento_id) as $lote)
+                                        <option value="{{ $lote->id }}" @selected((string) old('lotes.'.$detalle->medicamento_id) === (string) $lote->id)>{{ $lote->numero_lote }} · Caduca {{ $lote->fecha_caducidad->format('d/m/Y') }} · {{ $lote->cantidad_disponible }} disponibles</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                        @endforeach
+                        @php($requiereRecetaActual = $apartado->detalles->contains(fn ($detalle) => $detalle->medicamento?->requiere_receta))
+                        <x-buscador-recetas />
+                        @if ($requiereRecetaActual)
                             <div class="rounded-lg bg-[#fff4e5] dark:bg-[#2a2114] text-[#7a4b00] dark:text-[#ffd699] p-3 text-xs font-semibold">
                                 Este apartado requiere receta médica obligatoria antes de entregar.
                             </div>
+                        @endif
                             <div>
                                 <label for="receta_ids" class="block text-xs font-semibold mb-1">Recetas registradas vigentes</label>
-                                <select id="receta_ids" name="receta_ids[]" multiple class="w-full rounded-lg p-2 border border-[#bfdbf7] dark:border-[#315169] bg-white dark:bg-[#132838] text-xs min-h-24">
+                                <select id="receta_ids" name="receta_ids[]" @required($requiereRecetaActual) multiple class="w-full rounded-lg p-2 border border-[#bfdbf7] dark:border-[#315169] bg-white dark:bg-[#132838] text-xs min-h-24">
                                     @foreach ($recetasVigentes as $receta)
                                         <option value="{{ $receta->id }}">{{ $receta->folio }} · {{ $receta->nombre_medico }} ({{ $receta->fecha_emision?->format('d/m/Y') }})</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <details class="border border-[#e8eff5] dark:border-[#1a3549] rounded-lg p-3">
-                                <summary class="text-xs font-semibold cursor-pointer">O capturar nueva receta en mostrador</summary>
-                                <div class="grid sm:grid-cols-2 gap-3 mt-3">
-                                    <x-form-field name="nueva_receta_folio" label="Folio receta" :value="old('nueva_receta_folio', '')" maxlength="50" />
-                                    <x-form-field name="nueva_receta_medico" label="Médico" :value="old('nueva_receta_medico', '')" maxlength="150" />
-                                    <x-form-field name="nueva_receta_cedula" label="Cédula profesional" :value="old('nueva_receta_cedula', '')" maxlength="50" />
-                                    <x-form-field name="nueva_receta_fecha" label="Fecha emisión" type="date" :value="old('nueva_receta_fecha', today()->toDateString())" />
-                                </div>
-                            </details>
-                        @endif
 
                         <div class="grid sm:grid-cols-2 gap-4">
                             <x-form-field name="descuento_global" label="Descuento global ($)" type="number" :value="old('descuento_global', '0')" min="0" step="0.01" />

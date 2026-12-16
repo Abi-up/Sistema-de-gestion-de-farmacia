@@ -52,7 +52,7 @@
                     <button type="button" id="agregar-med-apartado" class="px-4 py-2 rounded-lg border border-[#1f7a8c] text-sm font-semibold">Agregar medicamento</button>
                 </div>
 
-                <div class="overflow-x-auto">
+                <x-buscador-carrito selector=".apartado-med" agregar="#agregar-med-apartado" filas=".apartado-row" /><div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="bg-[#e1e5f2] dark:bg-[#132838]">
                             <tr>
@@ -72,10 +72,10 @@
                                             @foreach ($productos as $prod)
                                                 <option value="{{ $prod['id'] }}"
                                                     data-precio="{{ $prod['precio_venta'] ?? 0 }}"
-                                                    data-disponible="{{ $prod['disponible_apartar'] }}"
+                                                    data-disponible="1"
                                                     data-receta="{{ $prod['requiere_receta'] ? '1' : '0' }}"
                                                     @selected((string) ($item['medicamento_id'] ?? '') === (string) $prod['id'])>
-                                                    {{ $prod['nombre'] }} ({{ $prod['presentacion'] }}) · Disp: {{ $prod['disponible_apartar'] }} · $ {{ number_format((float) ($prod['precio_venta'] ?? 0), 2) }}{{ $prod['requiere_receta'] ? ' [Requiere receta]' : '' }}
+                                                    {{ $prod['nombre'] }} ({{ $prod['presentacion'] }}){{ $prod['principio_activo'] ? ' · '.$prod['principio_activo'] : '' }} · $ {{ number_format((float) ($prod['precio_venta'] ?? 0), 2) }}{{ $prod['requiere_receta'] ? ' [Requiere receta]' : '' }}
                                                 </option>
                                             @endforeach
                                         </select>
@@ -123,9 +123,9 @@
                         @foreach ($productos as $prod)
                             <option value="{{ $prod['id'] }}"
                                 data-precio="{{ $prod['precio_venta'] ?? 0 }}"
-                                data-disponible="{{ $prod['disponible_apartar'] }}"
+                                data-disponible="1"
                                 data-receta="{{ $prod['requiere_receta'] ? '1' : '0' }}">
-                                {{ $prod['nombre'] }} ({{ $prod['presentacion'] }}) · Disp: {{ $prod['disponible_apartar'] }} · $ {{ number_format((float) ($prod['precio_venta'] ?? 0), 2) }}{{ $prod['requiere_receta'] ? ' [Requiere receta]' : '' }}
+                                {{ $prod['nombre'] }} ({{ $prod['presentacion'] }}){{ $prod['principio_activo'] ? ' · '.$prod['principio_activo'] : '' }} · $ {{ number_format((float) ($prod['precio_venta'] ?? 0), 2) }}{{ $prod['requiere_receta'] ? ' [Requiere receta]' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -168,8 +168,8 @@
                         const reqReceta = opt && opt.dataset.receta === '1';
 
                         if (disp > 0) {
-                            dispEl.textContent = String(disp) + ' u.';
-                            qtyInput.max = String(disp);
+                            dispEl.textContent = 'Disponible';
+                            qtyInput.max = "1000";
                         } else {
                             dispEl.textContent = '—';
                             qtyInput.removeAttribute('max');
@@ -199,8 +199,10 @@
                 body.addEventListener('change', syncResumen);
                 body.addEventListener('input', syncResumen);
                 body.addEventListener('click', function (e) {
-                    if (e.target.classList.contains('quitar-apartado-row') && body.querySelectorAll('.apartado-row').length > 1) {
-                        e.target.closest('.apartado-row').remove();
+                    if (e.target.classList.contains('quitar-apartado-row') ) {
+                        const row = e.target.closest('.apartado-row');
+                        if (body.querySelectorAll('.apartado-row').length > 1) row.remove();
+                        else { row.querySelector('select').value = ''; row.querySelector('select').dispatchEvent(new Event('change', {bubbles: true})); }
                         syncResumen();
                     }
                 });

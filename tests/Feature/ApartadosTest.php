@@ -148,7 +148,7 @@ class ApartadosTest extends MedicamentoTestCase
 
         // Entrega válida con receta
         $this->post(route('gestion.apartados.entregar', $apartado->id), [
-            'receta_ids' => [$receta->id],
+            'receta_ids' => [$receta->id], 'lotes' => [$medRx->id => $lote->id],
         ])->assertRedirect(route('gestion.apartados.show', $apartado->id));
 
         $apartado->refresh();
