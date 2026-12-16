@@ -40,6 +40,23 @@ class RecetaController extends Controller implements HasMiddleware
      */
     public function index(Request $request): JsonResponse|View
     {
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:150'], 'lookup' => ['nullable', 'boolean'],
+            'folio' => ['nullable', 'string', 'max:50'], 'nombre_medico' => ['nullable', 'string', 'max:150'],
+            'cedula_profesional' => ['nullable', 'string', 'max:50'], 'per_page' => ['nullable', 'integer', 'between:1,100']]);
+        if ($request->boolean('lookup')) {
+            $recetas = Receta::with('detalles.medicamento:id,nombre')->when($filters['q'] ?? null, fn ($query, $search) => $query->where(fn ($nested) => $nested->where('folio', 'like', '%'.$search.'%')->orWhere('paciente', 'like', '%'.$search.'%')
+                ->orWhereHas('detalles.medicamento', fn ($med) => $med->where('nombre', 'like', '%'.$search.'%'))))
+                ->orderByDesc('fecha_emision')->limit(20)->get();
+
+            return response()->json(['data' => $recetas->map(fn (Receta $receta): array => [
+                'id' => $receta->id, 'folio' => $receta->folio, 'paciente' => $receta->paciente ?? 'No registrado en receta histórica',
+                'medico' => $receta->nombre_medico, 'fecha_emision' => $receta->fecha_emision->toDateString(),
+                'vence' => $receta->fecha_emision->copy()->addDays(RecetaService::DIAS_VIGENCIA_DEFECTO)->toDateString(),
+                'vigente' => $receta->fecha_emision->betweenIncluded(today()->subDays(30), today()) && $receta->detalles->isNotEmpty(),
+                'detalles' => $receta->detalles->map(fn ($detalle): array => ['medicamento' => $detalle->medicamento?->nombre,
+                    'cantidad' => $detalle->cantidad_prescrita, 'dosis' => $detalle->dosis, 'frecuencia' => $detalle->frecuencia, 'duracion' => $detalle->duracion]),
+            ])]);
+        }
         $folio = $request->query('folio');
         $cedula = $request->query('cedula_profesional');
         $medico = $request->query('nombre_medico');
@@ -73,6 +90,7 @@ class RecetaController extends Controller implements HasMiddleware
             $receta = $this->recetaService->registrarReceta(
                 [
                     'folio' => $request->input('folio'),
+                    'paciente' => $request->input('paciente'),
                     'nombre_medico' => $request->input('nombre_medico'),
                     'cedula_profesional' => $request->input('cedula_profesional'),
                     'fecha_emision' => $request->input('fecha_emision'),
@@ -83,7 +101,7 @@ class RecetaController extends Controller implements HasMiddleware
 
             app(BitacoraService::class)->registrar($request->user(), 'RECETAS', 'REGISTRAR', 'Receta revisada en mostrador.', ['receta_id' => $receta->id]);
             if (! $request->is('api/*') && ! $request->expectsJson()) {
-                return redirect()->route('gestion.recetas.create')->with('status', 'Receta registrada. Ya puede seleccionarse en caja o en la entrega de apartados.');
+                return redirect()->route('gestion.ventas.create')->with('status', 'Receta registrada. Ya puede seleccionarse en caja o en la entrega de apartados.');
             }
 
             return response()->json([

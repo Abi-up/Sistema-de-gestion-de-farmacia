@@ -25,6 +25,7 @@ class Receta extends Model
      */
     protected $fillable = [
         'folio',
+        'paciente',
         'nombre_medico',
         'cedula_profesional',
         'fecha_emision',

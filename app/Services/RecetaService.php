@@ -35,7 +35,6 @@ class RecetaService
      *     cantidad_prescrita: int,
      *     indicaciones?: string|null
      * }> $detallesPrescripcion
-     * @return Receta
      *
      * @throws RecetaException
      * @throws InvalidArgumentException
@@ -47,7 +46,7 @@ class RecetaService
         $cedula = trim((string) ($datosReceta['cedula_profesional'] ?? ''));
         $fechaEmision = $datosReceta['fecha_emision'] ?? null;
 
-        if ($folio === '' || $nombreMedico === '' || $cedula === '' || !$fechaEmision) {
+        if ($folio === '' || $nombreMedico === '' || $cedula === '' || ! $fechaEmision) {
             throw new InvalidArgumentException(
                 'Los campos folio, nombre del médico, cédula profesional y fecha de emisión son obligatorios.'
             );
@@ -69,6 +68,7 @@ class RecetaService
         return DB::transaction(function () use ($datosReceta, $detallesPrescripcion, $emisionCarbon, $folio, $nombreMedico, $cedula): Receta {
             $receta = Receta::create([
                 'folio' => $folio,
+                'paciente' => $datosReceta['paciente'] ?? null,
                 'nombre_medico' => $nombreMedico,
                 'cedula_profesional' => $cedula,
                 'fecha_emision' => $emisionCarbon->toDateString(),
@@ -80,7 +80,7 @@ class RecetaService
                 $medicamentoId = $detalle['medicamento_id'] ?? null;
                 $cantidad = (int) ($detalle['cantidad_prescrita'] ?? 0);
 
-                if (!$medicamentoId || !Medicamento::where('id', $medicamentoId)->exists()) {
+                if (! $medicamentoId || ! Medicamento::where('id', $medicamentoId)->exists()) {
                     throw new RecetaException("El medicamento prescrito en el renglón #{$indice} no existe.");
                 }
 
@@ -105,10 +105,9 @@ class RecetaService
     /**
      * Valida que los medicamentos de una venta que exigen receta cuenten con prescripciones válidas y vigentes.
      *
-     * @param array<int, array{medicamento_id: int, cantidad: int}> $itemsVenta
-     * @param array<int, int> $recetaIds Identificadores de recetas aportadas para la venta.
-     * @param int $diasVigencia Días de vigencia permitidos para la receta a partir de su emisión.
-     * @return bool
+     * @param  array<int, array{medicamento_id: int, cantidad: int}>  $itemsVenta
+     * @param  array<int, int>  $recetaIds  Identificadores de recetas aportadas para la venta.
+     * @param  int  $diasVigencia  Días de vigencia permitidos para la receta a partir de su emisión.
      *
      * @throws RecetaException
      */
@@ -188,9 +187,7 @@ class RecetaService
     /**
      * Vincula las recetas médicas autorizadas a una venta completada en la tabla pivot venta_receta.
      *
-     * @param Venta|int $venta
-     * @param array<int, int> $recetaIds
-     * @return void
+     * @param  array<int, int>  $recetaIds
      */
     public function asociarRecetasAVenta(Venta|int $venta, array $recetaIds): void
     {

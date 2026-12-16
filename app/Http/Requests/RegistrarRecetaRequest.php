@@ -17,6 +17,7 @@ class RegistrarRecetaRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'paciente' => ['required', 'string', 'min:3', 'max:150'],
             'folio' => ['required', 'string', 'max:50', 'unique:recetas,folio'],
             'nombre_medico' => ['required', 'string', 'max:150'],
             'cedula_profesional' => ['required', 'string', 'max:50'],
