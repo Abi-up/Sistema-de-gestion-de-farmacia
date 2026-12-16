@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\RecetaException;
+use App\Models\DetalleReceta;
 use App\Models\Medicamento;
 use App\Models\Receta;
 use App\Models\Venta;
@@ -118,18 +119,19 @@ class RecetaService
     ): bool {
         // 1. Filtrar medicamentos que requieren receta y totalizar cantidades solicitadas
         $cantidadesRequeridasPorMedicamento = [];
+        $medicamentosPrescritos = DetalleReceta::whereIn('receta_id', $recetaIds)->pluck('medicamento_id')->all();
         foreach ($itemsVenta as $item) {
             $medicamentoId = $item['medicamento_id'];
             $cantidad = (int) $item['cantidad'];
 
             $medicamento = Medicamento::find($medicamentoId);
-            if ($medicamento && $medicamento->requiere_receta) {
+            if ($medicamento && ($medicamento->requiere_receta || in_array($medicamentoId, $medicamentosPrescritos))) {
                 $cantidadesRequeridasPorMedicamento[$medicamentoId] = ($cantidadesRequeridasPorMedicamento[$medicamentoId] ?? 0) + $cantidad;
             }
         }
 
         // Si ningún medicamento de la venta requiere receta, la validación pasa
-        if (empty($cantidadesRequeridasPorMedicamento)) {
+        if (empty($cantidadesRequeridasPorMedicamento) && empty($recetaIds)) {
             return true;
         }
 
@@ -140,7 +142,8 @@ class RecetaService
             );
         }
 
-        $recetas = Receta::with('detalles')->whereIn('id', $recetaIds)->get();
+        $recetas = Receta::with('detalles')->whereIn('id', $recetaIds)->orderBy('id')->lockForUpdate()->get();
+        $surtidas = $this->cantidadesSurtidas($recetaIds);
         if ($recetas->count() !== count(array_unique($recetaIds))) {
             throw new RecetaException('Una o más recetas médicas especificadas no existen en el sistema.');
         }
@@ -170,13 +173,13 @@ class RecetaService
             foreach ($recetas as $receta) {
                 $cantidadPrescritaTotal += (int) $receta->detalles
                     ->where('medicamento_id', $medicamentoId)
-                    ->sum('cantidad_prescrita');
+                    ->sum(fn (DetalleReceta $detalle): int => max(0, $detalle->cantidad_prescrita - ($surtidas[$detalle->id] ?? 0)));
             }
 
             if ($cantidadPrescritaTotal < $cantidadSolicitada) {
                 $nombreMed = Medicamento::find($medicamentoId)?->nombre ?? "ID {$medicamentoId}";
                 throw new RecetaException(
-                    "La cantidad prescrita en las recetas ({$cantidadPrescritaTotal}) es menor que la cantidad solicitada ({$cantidadSolicitada}) para el medicamento '{$nombreMed}'."
+                    "La cantidad pendiente en las recetas ({$cantidadPrescritaTotal}) es menor que la cantidad solicitada ({$cantidadSolicitada}) para '{$nombreMed}'. El medicamento ya surtido no puede reutilizarse."
                 );
             }
         }
@@ -195,7 +198,97 @@ class RecetaService
             return;
         }
 
-        $ventaModel = $venta instanceof Venta ? $venta : Venta::findOrFail($venta);
-        $ventaModel->recetas()->syncWithoutDetaching($recetaIds);
+        DB::transaction(function () use ($venta, $recetaIds): void {
+            $ventaModel = Venta::whereKey($venta instanceof Venta ? $venta->id : $venta)->lockForUpdate()->firstOrFail();
+            $asignadas = DB::table('venta_receta')->where('venta_id', $ventaModel->id)->orderBy('id')->lockForUpdate()->get();
+            if ($asignadas->isNotEmpty()) {
+                $existentes = $asignadas->pluck('receta_id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
+                $solicitadas = collect($recetaIds)->map(fn ($id): int => (int) $id)->unique()->sort()->values()->all();
+                if ($existentes !== $solicitadas) {
+                    throw new RecetaException('No se pueden sustituir las recetas de una venta registrada.');
+                }
+
+                return;
+            }
+            $items = $ventaModel->detalles->map(fn ($detalle): array => ['medicamento_id' => $detalle->medicamento_id, 'cantidad' => $detalle->cantidad])->all();
+            $this->validarRecetaParaVenta($items, $recetaIds);
+            $recetas = Receta::with('detalles')->whereIn('id', $recetaIds)->orderBy('fecha_emision')->orderBy('id')->lockForUpdate()->get();
+            $surtidas = $this->cantidadesSurtidas($recetaIds);
+            $vinculos = [];
+            foreach ($recetas as $receta) {
+                $vinculos[$receta->id] = ['surtido' => []];
+            }
+            foreach ($ventaModel->detalles as $detalleVenta) {
+                if (! $detalleVenta->medicamento->requiere_receta && ! $recetas->contains(fn (Receta $receta): bool => $receta->detalles->contains('medicamento_id', $detalleVenta->medicamento_id))) {
+                    continue;
+                }
+                $pendiente = $detalleVenta->cantidad;
+                foreach ($recetas as $receta) {
+                    foreach ($receta->detalles->where('medicamento_id', $detalleVenta->medicamento_id)->sortBy('id') as $prescripcion) {
+                        $cantidad = min($pendiente, max(0, $prescripcion->cantidad_prescrita - ($surtidas[$prescripcion->id] ?? 0)));
+                        if ($cantidad <= 0) {
+                            continue;
+                        }
+                        $vinculos[$receta->id]['surtido'][] = ['detalle_receta_id' => $prescripcion->id, 'detalle_venta_id' => $detalleVenta->id, 'cantidad' => $cantidad];
+                        $surtidas[$prescripcion->id] = ($surtidas[$prescripcion->id] ?? 0) + $cantidad;
+                        $pendiente -= $cantidad;
+                    }
+                }
+                if ($pendiente > 0) {
+                    throw new RecetaException('La prescripción pendiente ya no cubre las cantidades solicitadas.');
+                }
+            }
+            foreach ($vinculos as &$vinculo) {
+                $vinculo['surtido'] = json_encode($vinculo['surtido'], JSON_THROW_ON_ERROR);
+            }
+            unset($vinculo);
+            $ventaModel->recetas()->sync($vinculos);
+            foreach ($vinculos as $recetaId => $vinculo) {
+                $partidas = json_decode($vinculo['surtido'], true, 512, JSON_THROW_ON_ERROR);
+                if ($partidas !== []) {
+                    app(BitacoraService::class)->registrar($ventaModel->usuario_id, 'RECETAS', 'SURTIR', 'Medicamentos prescritos surtidos en venta', [
+                        'receta_id' => $recetaId, 'venta_id' => $ventaModel->id, 'partidas' => $partidas,
+                    ]);
+                }
+            }
+        });
+    }
+
+    /**
+     * El consumo es permanente, incluso ante devoluciones o cancelaciones del ticket.
+     * Los vínculos históricos sin desglose se descuentan por producto vendido;
+     * ante varias recetas históricas se mantiene el criterio conservador de no volver a dispensar.
+     *
+     * @param  array<int, int>  $recetaIds
+     * @return array<int, int>
+     */
+    public function cantidadesSurtidas(array $recetaIds): array
+    {
+        $totales = [];
+        $detalles = DetalleReceta::whereIn('receta_id', $recetaIds)->orderBy('id')
+            ->when(DB::transactionLevel() > 0, fn ($query) => $query->lockForUpdate())->get()->groupBy('receta_id');
+        foreach (DB::table('venta_receta')->whereIn('receta_id', $recetaIds)->orderBy('id')
+            ->when(DB::transactionLevel() > 0, fn ($query) => $query->lockForUpdate())->get() as $vinculo) {
+            if ($vinculo->surtido !== null) {
+                foreach (json_decode($vinculo->surtido, true, 512, JSON_THROW_ON_ERROR) as $surtido) {
+                    $id = (int) $surtido['detalle_receta_id'];
+                    $totales[$id] = ($totales[$id] ?? 0) + (int) $surtido['cantidad'];
+                }
+
+                continue;
+            }
+            $vendidas = DB::table('detalles_venta')->where('venta_id', $vinculo->venta_id)
+                ->when(DB::transactionLevel() > 0, fn ($query) => $query->lockForUpdate())->get()->groupBy('medicamento_id');
+            foreach (($detalles[$vinculo->receta_id] ?? collect())->groupBy('medicamento_id') as $medicamentoId => $prescripciones) {
+                $cantidad = ($vendidas[$medicamentoId] ?? collect())->sum('cantidad');
+                foreach ($prescripciones as $prescripcion) {
+                    $consumo = min($cantidad, max(0, $prescripcion->cantidad_prescrita - ($totales[$prescripcion->id] ?? 0)));
+                    $totales[$prescripcion->id] = ($totales[$prescripcion->id] ?? 0) + $consumo;
+                    $cantidad -= $consumo;
+                }
+            }
+        }
+
+        return $totales;
     }
 }

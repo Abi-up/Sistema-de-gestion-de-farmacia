@@ -47,6 +47,7 @@ class RecetaController extends Controller implements HasMiddleware
             $recetas = Receta::with('detalles.medicamento:id,nombre')->when($filters['q'] ?? null, fn ($query, $search) => $query->where(fn ($nested) => $nested->where('folio', 'like', '%'.$search.'%')->orWhere('paciente', 'like', '%'.$search.'%')
                 ->orWhereHas('detalles.medicamento', fn ($med) => $med->where('nombre', 'like', '%'.$search.'%'))))
                 ->orderByDesc('fecha_emision')->limit(20)->get();
+            $surtidas = $this->recetaService->cantidadesSurtidas($recetas->modelKeys());
 
             return response()->json(['data' => $recetas->map(fn (Receta $receta): array => [
                 'id' => $receta->id, 'folio' => $receta->folio, 'paciente' => $receta->paciente ?? 'No registrado en receta histórica',
@@ -54,6 +55,9 @@ class RecetaController extends Controller implements HasMiddleware
                 'vence' => $receta->fecha_emision->copy()->addDays(RecetaService::DIAS_VIGENCIA_DEFECTO)->toDateString(),
                 'vigente' => $receta->fecha_emision->betweenIncluded(today()->subDays(30), today()) && $receta->detalles->isNotEmpty(),
                 'detalles' => $receta->detalles->map(fn ($detalle): array => ['medicamento' => $detalle->medicamento?->nombre,
+                    'cantidad_surtida' => $surtidas[$detalle->id] ?? 0,
+                    'cantidad_pendiente' => max(0, $detalle->cantidad_prescrita - ($surtidas[$detalle->id] ?? 0)),
+                    'estado' => ($surtidas[$detalle->id] ?? 0) >= $detalle->cantidad_prescrita ? 'SURTIDO' : (($surtidas[$detalle->id] ?? 0) > 0 ? 'PARCIAL' : 'PENDIENTE'),
                     'cantidad' => $detalle->cantidad_prescrita, 'dosis' => $detalle->dosis, 'frecuencia' => $detalle->frecuencia, 'duracion' => $detalle->duracion]),
             ])]);
         }
@@ -67,6 +71,13 @@ class RecetaController extends Controller implements HasMiddleware
             ->when($medico, fn ($q) => $q->where('nombre_medico', 'like', "%{$medico}%"))
             ->orderBy('fecha_registro', 'desc')
             ->paginate((int) $request->query('per_page', 20));
+        $surtidas = $this->recetaService->cantidadesSurtidas($recetas->getCollection()->modelKeys());
+        foreach ($recetas as $receta) {
+            foreach ($receta->detalles as $detalle) {
+                $detalle->setAttribute('cantidad_surtida', $surtidas[$detalle->id] ?? 0);
+                $detalle->setAttribute('cantidad_pendiente', max(0, $detalle->cantidad_prescrita - ($surtidas[$detalle->id] ?? 0)));
+            }
+        }
 
         return $request->is('api/*') || $request->expectsJson() ? response()->json($recetas) : view('recetas.index', compact('recetas'));
     }
@@ -77,6 +88,11 @@ class RecetaController extends Controller implements HasMiddleware
     public function show(Request $request, int $id): JsonResponse
     {
         $receta = Receta::with(['detalles.medicamento', 'ventas' => fn ($q) => $q->accesiblesPor($request->user())])->findOrFail($id);
+        $surtidas = $this->recetaService->cantidadesSurtidas([$receta->id]);
+        foreach ($receta->detalles as $detalle) {
+            $detalle->setAttribute('cantidad_surtida', $surtidas[$detalle->id] ?? 0);
+            $detalle->setAttribute('cantidad_pendiente', max(0, $detalle->cantidad_prescrita - ($surtidas[$detalle->id] ?? 0)));
+        }
 
         return response()->json($receta);
     }

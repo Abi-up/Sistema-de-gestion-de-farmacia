@@ -60,6 +60,7 @@ class Receta extends Model
     public function ventas(): BelongsToMany
     {
         return $this->belongsToMany(Venta::class, 'venta_receta', 'receta_id', 'venta_id')
+            ->withPivot('surtido')
             ->withTimestamps();
     }
 }

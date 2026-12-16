@@ -27,12 +27,12 @@ document.querySelectorAll('[data-recipe-search]').forEach((root) => {
                     card.append(description);
                     recipe.detalles.forEach((detail) => {
                         const line = document.createElement('p');
-                        line.textContent = `${detail.medicamento}: ${detail.cantidad} unidades · ${detail.dosis} · ${detail.frecuencia} · ${detail.duracion}`;
+                        line.textContent = `${detail.medicamento}: ${detail.cantidad} prescritas · ${detail.cantidad_surtida} surtidas · ${detail.cantidad_pendiente} pendientes · ${detail.estado} · ${detail.dosis} · ${detail.frecuencia} · ${detail.duracion}`;
                         card.append(line);
                     });
                     const add = document.createElement('button');
-                    add.type = 'button'; add.disabled = !recipe.vigente;
-                    add.textContent = recipe.vigente ? 'Asociar receta a esta venta' : 'Receta no vigente';
+                    add.type = 'button'; add.disabled = !recipe.vigente || !recipe.detalles.some((detail) => detail.cantidad_pendiente > 0);
+                    add.textContent = !recipe.vigente ? 'Receta no vigente' : (add.disabled ? 'Todos los medicamentos ya fueron surtidos' : 'Asociar receta a esta venta');
                     add.className = 'border rounded-lg p-3 disabled:opacity-50';
                     add.addEventListener('click', () => {
                         const select = root.closest('form').querySelector('[name="receta_ids[]"]');

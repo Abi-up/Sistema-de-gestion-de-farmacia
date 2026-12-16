@@ -17,6 +17,16 @@
     <dl class="ml-auto max-w-sm space-y-2 tabular-nums">
 @foreach (['subtotal' => 'Subtotal', 'descuento' => 'Descuentos', 'impuestos' => 'Impuestos', 'total' => 'Total'] as $field => $label)<div class="flex justify-between gap-5"><dt>{{ $label }}</dt><dd class="font-semibold">$ {{ number_format((float) $venta->$field, 2) }}</dd></div>
 @endforeach</dl>
+    @if($venta->recetas->isNotEmpty())
+    <section class="space-y-2"><h2 class="font-semibold">Surtido de recetas de esta venta</h2>
+        @foreach($venta->recetas as $receta)
+            @foreach(json_decode($receta->pivot->surtido ?? '[]', true) as $surtido)
+                <p class="text-sm">Receta {{ $receta->folio }} · {{ $venta->detalles->firstWhere('id', $surtido['detalle_venta_id'])?->medicamento?->nombre }} · {{ $surtido['cantidad'] }} unidades surtidas · Prescripción #{{ $surtido['detalle_receta_id'] }}</p>
+            @endforeach
+        @endforeach
+        <p class="text-sm">Las devoluciones y cancelaciones no habilitan nuevamente las cantidades ya surtidas de una receta.</p>
+    </section>
+    @endif
     <div class="print:hidden space-y-4">
 
 @permission('devoluciones.registrar')
