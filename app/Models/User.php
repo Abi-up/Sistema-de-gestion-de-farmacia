@@ -28,6 +28,7 @@ class User extends Authenticatable
     protected $attributes = [
         'tipo_cuenta' => self::TRABAJADOR,
         'session_version' => 1,
+        'privacidad_pendiente' => false,
     ];
 
     /**
@@ -54,6 +55,7 @@ class User extends Authenticatable
         'contrasena_hash',
         'remember_token',
         'session_version',
+        'privacidad_pendiente',
     ];
 
     /**
@@ -82,6 +84,7 @@ class User extends Authenticatable
         return [
             'contrasena_hash' => 'hashed',
             'session_version' => 'integer',
+            'privacidad_pendiente' => 'boolean',
         ];
     }
 
@@ -100,6 +103,11 @@ class User extends Authenticatable
     public function bitacoras(): HasMany
     {
         return $this->hasMany(Bitacora::class, 'usuario_id');
+    }
+
+    public function aceptacionesPrivacidad(): HasMany
+    {
+        return $this->hasMany(AceptacionPrivacidad::class, 'usuario_id');
     }
 
     /**
