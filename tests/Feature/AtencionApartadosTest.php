@@ -12,8 +12,8 @@ class AtencionApartadosTest extends MedicamentoTestCase
 {
     public function test_bandeja_administrativa_filtra_por_folio_cliente_estado_y_protege_permisos(): void
     {
-        $clienteUno = User::factory()->customer()->create(['nombre' => 'Laura', 'apellidos' => 'Vega']);
-        $clienteDos = User::factory()->customer()->create(['nombre' => 'Mario', 'apellidos' => 'Solís']);
+        $clienteUno = User::factory()->customer()->create(['nombre' => 'Laura', 'apellidos' => 'Vega', 'correo' => 'laura.vega@example.test']);
+        $clienteDos = User::factory()->customer()->create(['nombre' => 'Mario', 'apellidos' => 'Solís', 'correo' => 'mario.solis@example.test']);
         $almacen = $this->worker('Encargado de inventario');
         $cajero = $this->worker('Cajero');
 
